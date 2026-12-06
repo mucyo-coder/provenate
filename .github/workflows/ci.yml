@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push: { branches: [main] }
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: "rustfmt, clippy" }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --all
+
+  guard-release-key:
+    # The development licence key must never reach a tagged release. This job is
+    # the mechanical check behind that promise.
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refuse to release with the development key
+        run: |
+          if grep -q 'VENDOR_PUBKEY_IS_PLACEHOLDER: bool = true' \
+             crates/provenate-license/src/lib.rs; then
+            echo "::error::this build still carries the development licence key. See worker/README.md"
+            exit 1
+          fi

@@ -1,0 +1,10 @@
+/target
+**/node_modules
+**/__pycache__
+*.pyc
+/dist
+/wrappers/npm/bin
+/wrappers/pypi/provenate/bin
+.DS_Store
+*.provenate-trial
+/.dev-keys

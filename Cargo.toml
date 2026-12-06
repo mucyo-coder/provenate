@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/provenate-core",
+    "crates/provenate-license",
+    "crates/provenate-verify",
+    "crates/provenate-engine",
+    "crates/provenate-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+authors = ["Provenate"]
+repository = "https://github.com/provenate/provenate"
+
+[workspace.dependencies]
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+base64 = "0.22"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+clap = { version = "4", features = ["derive", "env"] }
+anyhow = "1"
+thiserror = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+panic = "abort"

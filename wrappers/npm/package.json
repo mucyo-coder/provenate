@@ -1,0 +1,14 @@
+{
+  "name": "provenate",
+  "version": "0.1.0",
+  "description": "Check whether an image carries durable, machine-readable AI marking (EU AI Act Article 50). Free and MIT licensed.",
+  "keywords": ["eu-ai-act", "article-50", "c2pa", "watermark", "provenance", "ai-disclosure", "compliance"],
+  "license": "MIT",
+  "homepage": "https://provenate.dev",
+  "repository": { "type": "git", "url": "https://github.com/provenate/provenate.git" },
+  "bin": { "provenate": "bin/provenate.js" },
+  "main": "lib/index.js",
+  "files": ["bin", "lib", "install.js", "README.md"],
+  "scripts": { "postinstall": "node install.js" },
+  "engines": { "node": ">=18" }
+}

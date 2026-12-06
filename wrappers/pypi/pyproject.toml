@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "provenate"
+version = "0.1.0"
+description = "Check whether an image carries durable, machine-readable AI marking (EU AI Act Article 50)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["eu-ai-act", "article-50", "c2pa", "watermark", "provenance", "compliance"]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Graphics",
+  "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://provenate.dev"
+Source = "https://github.com/provenate/provenate"
+
+[project.scripts]
+provenate = "provenate.__main__:main"
+
+[tool.setuptools]
+packages = ["provenate"]

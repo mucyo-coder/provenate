@@ -1,0 +1,13 @@
+[package]
+name = "provenate-verify"
+description = "Free, MIT-licensed verifier for Provenate / EU AI Act Article 50 marking."
+license = "MIT"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+provenate-core = { path = "../provenate-core" }

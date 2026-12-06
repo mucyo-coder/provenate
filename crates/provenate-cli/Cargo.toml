@@ -1,0 +1,25 @@
+[package]
+name = "provenate-cli"
+description = "Command-line interface for Provenate: verify (free) and mark (commercial)."
+license = "MIT"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "provenate"
+path = "src/bin/provenate.rs"
+
+[[bin]]
+name = "provenate-mark"
+path = "src/bin/provenate_mark.rs"
+
+[dependencies]
+clap = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+provenate-core = { path = "../provenate-core" }
+provenate-verify = { path = "../provenate-verify" }
+provenate-engine = { path = "../provenate-engine" }
+provenate-license = { path = "../provenate-license" }

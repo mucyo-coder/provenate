@@ -1,0 +1,99 @@
+name: "Provenate — verify AI marking"
+description: "Fail the build when AI-generated images are not durably marked under EU AI Act Article 50."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  files:
+    description: "Glob of image files to verify."
+    required: true
+    default: "**/*.png"
+  fail-on:
+    description: "Strictest verdict allowed: durable | fragile | unmarked | never."
+    required: false
+    default: "unmarked"
+  trust:
+    description: "Path to a trust list JSON file, {\"keys\": [\"<base64 pubkey>\"]}."
+    required: false
+    default: ""
+  version:
+    description: "Verifier version to use."
+    required: false
+    default: "0.1.0"
+
+outputs:
+  report:
+    description: "Path to the combined JSON report."
+    value: ${{ steps.verify.outputs.report }}
+  worst:
+    description: "Worst verdict seen: durable | fragile | unmarked | invalid."
+    value: ${{ steps.verify.outputs.worst }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "${RUNNER_OS}-${RUNNER_ARCH}" in
+          Linux-X64)   TARGET=x86_64-unknown-linux-gnu ;;
+          Linux-ARM64) TARGET=aarch64-unknown-linux-gnu ;;
+          macOS-ARM64) TARGET=aarch64-apple-darwin ;;
+          macOS-X64)   TARGET=x86_64-apple-darwin ;;
+          *) echo "::error::unsupported runner ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
+        esac
+        URL="https://github.com/provenate/provenate/releases/download/v${{ inputs.version }}/provenate-${TARGET}"
+        curl -fsSL "$URL" -o "${RUNNER_TEMP}/provenate"
+        chmod +x "${RUNNER_TEMP}/provenate"
+        echo "${RUNNER_TEMP}" >> "$GITHUB_PATH"
+
+    - id: verify
+      shell: bash
+      run: |
+        set -uo pipefail
+        shopt -s globstar nullglob
+
+        FILES=( ${{ inputs.files }} )
+        if [ ${#FILES[@]} -eq 0 ]; then
+          echo "::notice::no files matched '${{ inputs.files }}'; nothing to verify"
+          echo "worst=durable" >> "$GITHUB_OUTPUT"
+          echo "report=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        TRUST_ARG=""
+        if [ -n "${{ inputs.trust }}" ]; then TRUST_ARG="--trust ${{ inputs.trust }}"; fi
+
+        REPORT="${RUNNER_TEMP}/provenate-report.json"
+        provenate verify "${FILES[@]}" --json $TRUST_ARG > "$REPORT"
+        WORST_CODE=$?
+
+        case "$WORST_CODE" in
+          0) WORST=durable ;;
+          1) WORST=fragile ;;
+          2) WORST=unmarked ;;
+          3) WORST=invalid ;;
+          *) echo "::error::verifier failed to run"; cat "$REPORT" || true; exit 1 ;;
+        esac
+
+        echo "worst=${WORST}" >> "$GITHUB_OUTPUT"
+        echo "report=${REPORT}" >> "$GITHUB_OUTPUT"
+
+        # Re-run in text mode so the log is readable by a human reviewing the PR.
+        provenate verify "${FILES[@]}" $TRUST_ARG || true
+
+        case "${{ inputs.fail-on }}" in
+          never)    THRESHOLD=99 ;;
+          durable)  THRESHOLD=0 ;;
+          fragile)  THRESHOLD=1 ;;
+          unmarked) THRESHOLD=2 ;;
+          *) echo "::error::fail-on must be durable, fragile, unmarked or never"; exit 1 ;;
+        esac
+
+        if [ "$WORST_CODE" -ge "$THRESHOLD" ] && [ "$THRESHOLD" -ne 99 ]; then
+          echo "::error title=Article 50 marking::worst verdict was '${WORST}', which fails the '${{ inputs.fail-on }}' threshold. See https://provenate.dev/docs/verdicts"
+          exit 1
+        fi
+        echo "::notice::worst verdict '${WORST}' passes the '${{ inputs.fail-on }}' threshold"
