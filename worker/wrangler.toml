@@ -7,7 +7,7 @@ compatibility_date = "2026-01-01"
 
 [[kv_namespaces]]
 binding = "LICENCES"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "6e471047ec9b49309d3226fc81e7b664"
 
 [vars]
 # Must be an address at a domain VERIFIED IN RESEND. Resend verifies the

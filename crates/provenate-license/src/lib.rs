@@ -169,7 +169,7 @@ pub fn verify(token: &str, pubkey: &VerifyingKey, now: i64) -> Result<Claims, Li
 /// **Changing this constant invalidates every licence already sold.** Every
 /// binary in a customer's hands validates against this value, so a new key
 /// means every outstanding licence stops verifying. Treat it as permanent.
-pub const VENDOR_PUBKEY_B64: &str = "RXDt8FtEvj2CHRJ+lW0qaCqtV23WzX4p2bMN/sjS9E4=";
+pub const VENDOR_PUBKEY_B64: &str = "ontDMKl+wb45jOxMynjvNgt/mzckO0WLj/1Kf9jxw/g=";
 
 /// `false` since the production key above replaced the development one. CI
 /// refuses to build a tagged release while this is `true`.

@@ -32,11 +32,27 @@ own licences.
 
 ```bash
 npx wrangler kv namespace create LICENCES   # paste the id into wrangler.toml
+npx wrangler deploy
 npx wrangler secret put SIGNING_KEY_PKCS8
 npx wrangler secret put CREEM_WEBHOOK_SECRET
 npx wrangler secret put RESEND_API_KEY
-npx wrangler deploy
+./check-secrets.sh
 ```
+
+### The name goes on the command line, the value at the prompt
+
+`wrangler secret put SIGNING_KEY_PKCS8` then prints `Enter a secret value:`,
+and *that* is where the key is pasted. Give it the other way round and
+wrangler will happily create a secret whose **name** is your private key.
+
+Names are metadata, not secrets: they appear in `wrangler secret list`, in the
+dashboard, and in logs. So the mistake leaks the signing key and leaves the
+Worker non-functional at the same time — and the 500 you get sends you looking
+at the code rather than at the leak.
+
+`./check-secrets.sh` exists to catch it. It fails if any secret is *named*
+like key material, if a name is implausibly long, or if an expected secret is
+missing. Run it after every change to the Worker's secrets.
 
 ## Wiring up Creem
 
