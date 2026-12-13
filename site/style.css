@@ -303,3 +303,21 @@ footer.site .legal { border-top: 1px solid var(--line-soft); padding-top: 1.5rem
   header.site nav { gap: 1rem; }
   header.site nav a.hide-sm { display: none; }
 }
+
+/* ---------------------------------------------------------------- utilities */
+/* These exist so the page needs no inline style attributes, which a strict
+   Content-Security-Policy blocks unless style-src is weakened with
+   'unsafe-inline'. Keeping them out means the CSP can stay strict. */
+
+.u-m0          { margin: 0; }
+.u-m0-mb-xs    { margin: 0 0 0.4rem; }
+.u-m0-mb-sm    { margin: 0 0 0.5rem; }
+.u-mb-sm       { margin-bottom: 0.5rem; }
+.u-mt-sm       { margin-top: 0.9rem; }
+.u-mt-md       { margin-top: 1rem; }
+.u-mt-lg       { margin-top: 1.25rem; }
+.u-mt-xl       { margin-top: 1.75rem; }
+.u-mt-2xl      { margin-top: 2.5rem; }
+.u-mt-3xl      { margin-top: 3.5rem; }
+.u-flush       { border-top: 0; padding-top: 0; }
+.u-plain-list  { font-size: 0.9375rem; padding-left: 1.2rem; }

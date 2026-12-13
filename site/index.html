@@ -56,7 +56,7 @@
         transform removes it and the content becomes unmarked.
 </pre>
     </div>
-    <p class="small" style="margin-top:0.9rem">The verifier is free, MIT-licensed, and runs
+    <p class="small u-mt-sm">The verifier is free, MIT-licensed, and runs
       entirely on your machine. It never uploads your files.</p>
   </div>
 </section>
@@ -127,8 +127,8 @@
       </div>
     </div>
 
-    <h2 style="margin-top:3.5rem">What the verifier tells you</h2>
-    <div class="narrow" style="margin-top:1.25rem">
+    <h2 class="u-mt-3xl">What the verifier tells you</h2>
+    <div class="narrow u-mt-lg">
       <div class="verdict-row">
         <span class="tag tag-durable">Durable</span>
         <p>Marked, and the marking survives pipeline processing. This is the state you want.</p>
@@ -146,7 +146,7 @@
         <p>A manifest is present but its signature does not verify.</p>
       </div>
     </div>
-    <p class="small" style="margin-top:1.25rem">Each verdict has its own exit code, so the
+    <p class="small u-mt-lg">Each verdict has its own exit code, so the
       verifier works as a CI gate: fail the build when a generated asset is not
       <code>DURABLE</code>.</p>
   </div>
@@ -173,8 +173,8 @@
 </pre>
     </div>
 
-    <h3 style="margin-top:2.5rem">Marking, with a licence</h3>
-    <div class="terminal" style="margin-top:1rem">
+    <h3 class="u-mt-2xl">Marking, with a licence</h3>
+    <div class="terminal u-mt-md">
       <div class="terminal-bar"><i></i><i></i><i></i><span>mark &mdash; licensed</span></div>
 <pre><span class="t-pr">$</span> <span class="t-cmd">provenate-mark mark input.png -o output.png \
       --generator "acme-diffusion-v3" --licence $PROVENATE_LICENCE</span>
@@ -188,12 +188,12 @@
 </pre>
     </div>
 
-    <p class="small" style="margin-top:1.25rem">Licences are signed tokens that validate
+    <p class="small u-mt-lg">Licences are signed tokens that validate
       offline against a public key compiled into the binary. There is no licence server to
       call, which is what makes Provenate usable in air-gapped and regulated
       environments.</p>
 
-    <div class="grid grid-2" style="margin-top:2.5rem">
+    <div class="grid grid-2 u-mt-2xl">
       <div class="card">
         <h3>CI gate</h3>
         <p>A GitHub Action that fails the build when a generated asset is not
@@ -269,11 +269,11 @@
       </div>
     </div>
 
-    <p class="small" style="margin-top:1.75rem">Prices in US dollars. Sales tax and VAT are
+    <p class="small u-mt-xl">Prices in US dollars. Sales tax and VAT are
       calculated and remitted at checkout by our merchant of record. See the
       <a href="/refunds.html">refund policy</a> and <a href="/terms.html">licence terms</a>.</p>
 
-    <div id="trial" class="note narrow" style="margin-top:2.5rem">
+    <div id="trial" class="note narrow u-mt-2xl">
       <strong>14-day trial.</strong> A trial licence is issued to your email address
       immediately, with no card and no call. It is the full engine; it stops working on day
       fifteen. Request one at
@@ -289,20 +289,20 @@
     <h2>What Provenate does not do</h2>
     <p>Overstating a compliance tool is the one unrecoverable mistake, so this list is
       deliberately on the front page rather than buried.</p>
-    <ul class="muted" style="font-size:0.9375rem; padding-left:1.2rem">
-      <li style="margin-bottom:0.5rem"><strong>It is not C2PA-conformant.</strong> Provenate
+    <ul class="muted u-plain-list">
+      <li class="u-mb-sm"><strong>It is not C2PA-conformant.</strong> Provenate
         uses its own signed manifest format. Full C2PA conformance requires JUMBF,
         COSE_Sign1 and an X.509 chain to the C2PA Trust List &mdash; a certificate authority
         relationship, not a feature. The manifest layer is a documented interface so a
         conformant implementation can be dropped in.</li>
-      <li style="margin-bottom:0.5rem"><strong>Images only, for now.</strong> PNG and JPEG.
+      <li class="u-mb-sm"><strong>Images only, for now.</strong> PNG and JPEG.
         Audio and video are not supported.</li>
-      <li style="margin-bottom:0.5rem"><strong>Minimum 160&times;160 pixels.</strong> Smaller
+      <li class="u-mb-sm"><strong>Minimum 160&times;160 pixels.</strong> Smaller
         images do not contain enough frequency-domain capacity to carry the payload.</li>
-      <li style="margin-bottom:0.5rem"><strong>Not adversarially robust.</strong> The
+      <li class="u-mb-sm"><strong>Not adversarially robust.</strong> The
         watermark survives ordinary, non-malicious image pipelines. It is not designed to
         resist someone who knows it is there and is actively trying to remove it.</li>
-      <li style="margin-bottom:0.5rem"><strong>It is not legal advice.</strong> Provenate is
+      <li class="u-mb-sm"><strong>It is not legal advice.</strong> Provenate is
         a technical control that helps you implement machine-readable marking. Whether your
         particular system and deployment fall under Article 50, and what else you may owe,
         is a question for your counsel.</li>
@@ -424,9 +424,9 @@
       </div>
     </div>
     <div class="legal">
-      <p style="margin:0 0 0.4rem">&copy; 2026 Provenate. The verifier is MIT licensed. The
+      <p class="u-m0-mb-xs">&copy; 2026 Provenate. The verifier is MIT licensed. The
         marking engine is licensed commercially.</p>
-      <p style="margin:0">Provenate is a trading name of Moses MUCYO, 1 KN 78 St, Kigali,
+      <p class="u-m0">Provenate is a trading name of Moses MUCYO, 1 KN 78 St, Kigali,
         Rwanda. Purchases are processed by our merchant of record, who is the seller of
         record for the transaction.</p>
     </div>
