@@ -46,8 +46,19 @@ npx wrangler secret put SIGNING_KEY_PKCS8 < ~/provenate-keys/vendor.pkcs8.b64
 ```
 
 wrangler reads the value from stdin when stdin is not a terminal. The key
-never reaches the clipboard, a shell history, or a command line, so the
-mistake described below cannot happen. Prefer this form always.
+never reaches a shell history or a command line, so the mistake described
+below cannot happen. Prefer this form always.
+
+For a secret that only exists in a web dashboard, copy it there and pipe the
+clipboard straight in — still no prompt, still no command line:
+
+```bash
+pbpaste | tr -d '\r\n' | npx wrangler secret put RESEND_API_KEY
+```
+
+The `tr` matters: a trailing newline picked up with the copy becomes part of
+the secret, and an API key with a newline in it fails authentication in a way
+the error message will not explain.
 
 ### The name goes on the command line, the value at the prompt
 
