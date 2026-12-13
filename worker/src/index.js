@@ -139,7 +139,19 @@ async function sendLicenceEmail(env, email, token, claims) {
       text: body,
     }),
   });
-  return { delivered: res.ok, reason: res.ok ? null : `mail provider returned ${res.status}` };
+  if (res.ok) return { delivered: true, reason: null };
+  // Include the provider's own message: "domain is not verified" and "invalid
+  // API key" are different problems with the same status code.
+  let detail = "";
+  try {
+    detail = (await res.text()).slice(0, 300);
+  } catch {
+    /* body already consumed or unreadable; the status alone will have to do */
+  }
+  return {
+    delivered: false,
+    reason: `mail provider returned ${res.status}${detail ? `: ${detail}` : ""}`,
+  };
 }
 
 async function record(env, key, value) {
@@ -186,6 +198,10 @@ async function handleTrial(request, env) {
     tier: "trial",
     expires: claims.exp,
     emailed: mail.delivered,
+    // Say WHY delivery failed. "emailed: false" with no reason sends you
+    // reading the worker's code when the answer is almost always an
+    // unverified sending domain or a rejected key.
+    ...(mail.delivered ? {} : { mail_error: mail.reason }),
     // Returned directly so the docs' copy-paste flow works even if mail is slow.
     token,
   });
