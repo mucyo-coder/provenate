@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickstart — Provenate docs</title>
+<meta name="description" content="If you see FRAGILE, your marking lives only in metadata and will not survive a CDN. See why that matters.">
+<link rel="canonical" href="https://provenate.dev/docs/quickstart">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta property="og:title" content="Quickstart — Provenate docs">
+<meta property="og:description" content="If you see FRAGILE, your marking lives only in metadata and will not survive a CDN. See why that matters.">
+<meta property="og:url" content="https://provenate.dev/docs/quickstart">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="../">Provenate</a>
+    <nav>
+      <a href="../#problem" class="hide-sm">Why</a>
+      <a href="./">Docs</a>
+      <a href="../#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-shell wrap">
+  <aside class="docs-nav">
+    <h4>Documentation</h4>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="quickstart" class='here'>Quickstart</a></li>
+      <li><a href="why-metadata-is-not-enough">Why metadata fails</a></li>
+      <li><a href="verdicts">Verdicts & exit codes</a></li>
+      <li><a href="errors/">Error codes</a></li>
+      <li><a href="evidence">Evidence logs</a></li>
+      <li><a href="pricing">Pricing</a></li>
+    </ul>
+  </aside>
+  <main class="docs-body">
+<h1 id="quickstart">Quickstart</h1>
+<h2 id="check-a-file-free-no-account">Check a file — free, no account</h2>
+<pre><code class="language-bash">npx provenate verify image.png
+</code></pre>
+<p>If you see <code>FRAGILE</code>, your marking lives only in metadata and will not survive a
+CDN. See <a href="why-metadata-is-not-enough">why that matters</a>.</p>
+<h2 id="mark-a-file">Mark a file</h2>
+<p>Start a trial at <a href="https://provenate.dev/#trial">https://provenate.dev/#trial</a>, then:</p>
+<pre><code class="language-bash">export PROVENATE_LICENSE=&quot;&lt;the token you were emailed&gt;&quot;
+
+provenate-mark keygen -o signing.key          # your identity as a signer
+provenate-mark mark in.png -o out.png -k signing.key \
+    --model &quot;your-model-v2&quot; \
+    --evidence evidence.jsonl
+</code></pre>
+<h2 id="prove-it-survives-the-trip">Prove it survives the trip</h2>
+<p>Reproduce what a CDN does, then check the file again:</p>
+<pre><code class="language-bash">provenate strip out.png -o stripped.png
+provenate verify stripped.png
+# DURABLE — marked, and the marking survives metadata stripping
+</code></pre>
+<h2 id="verify-against-a-trust-list">Verify against a trust list</h2>
+<p><code>keygen</code> prints a public key. Give it to whoever verifies your output:</p>
+<pre><code class="language-json">{ &quot;keys&quot;: [&quot;nmYXZ8i/6sADtzsCsdPQ7wB8HMYz8qDgtsvY3fw7llY=&quot;] }
+</code></pre>
+<pre><code class="language-bash">provenate verify out.png --trust trust.json
+</code></pre>
+<p>Without a trust list the signature is still checked, but the signer's identity is
+not — the report says so with code <code>M006</code>.</p>
+<h2 id="in-ci">In CI</h2>
+<pre><code class="language-yaml">- uses: provenate/verify-action@v1
+  with:
+    files: &quot;dist/**/*.png&quot;
+    fail-on: fragile
+</code></pre>
+    <p class="docs-foot">Provenate is a technical control, not legal advice.
+      Whether your system falls under Article&nbsp;50 is a question for your counsel.</p>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="legal u-flush">
+      <p class="u-m0-mb-sm"><a href="../terms.html">Licence terms</a> &middot;
+        <a href="../refunds.html">Refund policy</a> &middot;
+        <a href="../privacy.html">Privacy</a> &middot;
+        <a href="mailto:hello@provenate.dev">hello@provenate.dev</a></p>
+      <p class="u-m0">&copy; 2026 Provenate, a trading name of Moses MUCYO,
+        1 KN 78 St, Kigali, Rwanda.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

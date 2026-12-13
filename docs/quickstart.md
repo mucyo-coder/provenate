@@ -11,7 +11,7 @@ CDN. See [why that matters](why-metadata-is-not-enough.md).
 
 ## Mark a file
 
-Start a trial at <https://provenate.dev/trial>, then:
+Start a trial at <https://provenate.dev/#trial>, then:
 
 ```bash
 export PROVENATE_LICENSE="<the token you were emailed>"

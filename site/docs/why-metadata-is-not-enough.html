@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why metadata is not enough — Provenate docs</title>
+<meta name="description" content="Most Article 50 implementations write a C2PA-style manifest into file metadata and stop there. That is enough to pass a local test and not enough to survive production.">
+<link rel="canonical" href="https://provenate.dev/docs/why-metadata-is-not-enough">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta property="og:title" content="Why metadata is not enough — Provenate docs">
+<meta property="og:description" content="Most Article 50 implementations write a C2PA-style manifest into file metadata and stop there. That is enough to pass a local test and not enough to survive production.">
+<meta property="og:url" content="https://provenate.dev/docs/why-metadata-is-not-enough">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="../">Provenate</a>
+    <nav>
+      <a href="../#problem" class="hide-sm">Why</a>
+      <a href="./">Docs</a>
+      <a href="../#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-shell wrap">
+  <aside class="docs-nav">
+    <h4>Documentation</h4>
+    <ul>
+      <li><a href="./">Overview</a></li>
+      <li><a href="quickstart">Quickstart</a></li>
+      <li><a href="why-metadata-is-not-enough" class='here'>Why metadata fails</a></li>
+      <li><a href="verdicts">Verdicts & exit codes</a></li>
+      <li><a href="errors/">Error codes</a></li>
+      <li><a href="evidence">Evidence logs</a></li>
+      <li><a href="pricing">Pricing</a></li>
+    </ul>
+  </aside>
+  <main class="docs-body">
+<h1 id="why-metadata-is-not-enough">Why metadata is not enough</h1>
+<p>Most Article 50 implementations write a C2PA-style manifest into file metadata and
+stop there. That is enough to pass a local test and not enough to survive
+production.</p>
+<h2 id="what-happens-to-your-file">What happens to your file</h2>
+<pre><code>your service  -&gt;  object storage  -&gt;  CDN  -&gt;  CMS  -&gt;  social platform  -&gt;  user
+                       |              |        |            |
+                    may strip     may strip  may strip   almost certainly strips
+</code></pre>
+<p>CDNs, image-optimisation pipelines, CMS upload handlers and social platforms
+routinely re-encode images and discard metadata they do not recognise. It is not
+malice, it is bandwidth: metadata is bytes that do not render.</p>
+<p>Once stripped, the output is no longer detectable as AI-generated. The obligation
+is breached, and nothing in your logs says so, because the stripping happened
+downstream of you.</p>
+<p>NSA and Five Eyes guidance on content provenance reaches the same conclusion, and
+recommends pairing manifests with watermarks and fingerprints.</p>
+<h2 id="prove-it-on-your-own-file-right-now">Prove it on your own file, right now</h2>
+<pre><code class="language-bash">provenate verify your-image.png     # today
+provenate strip your-image.png -o stripped.png
+provenate verify stripped.png       # after a CDN
+</code></pre>
+<p>If the second command says <code>UNMARKED</code>, your compliance claim does not survive
+delivery. <code>strip</code> is in the <strong>free</strong> tool precisely so you can falsify our claim
+rather than take our word for it.</p>
+<h2 id="what-durable-marking-looks-like">What durable marking looks like</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Stripped by a CDN?</th>
+<th>Survives re-encode?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signed manifest</td>
+<td><strong>Yes</strong></td>
+<td>No</td>
+</tr>
+<tr>
+<td>Invisible watermark</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Perceptual fingerprint</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+</tbody>
+</table>
+<p><code>provenate-mark</code> writes all three. The watermark encodes the payload as an
+<em>ordering</em> of two mid-frequency DCT coefficients rather than as a magnitude, which
+is why it survives lossy compression: quantisation scales both coefficients
+similarly, so which is larger tends to be preserved even when the values are not.</p>
+<p>Measured on photographic content: <strong>49.7 dB PSNR</strong> (above 40 dB is considered
+visually lossless), surviving JPEG re-encoding to quality 80.</p>
+<h2 id="the-honest-limit">The honest limit</h2>
+<p>The watermark is built for ordinary pipelines, not adversaries. Someone determined
+to remove it, who knows it is there, can. Article 50 is about disclosure to people
+acting in good faith, not about defeating attackers.</p>
+    <p class="docs-foot">Provenate is a technical control, not legal advice.
+      Whether your system falls under Article&nbsp;50 is a question for your counsel.</p>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="legal u-flush">
+      <p class="u-m0-mb-sm"><a href="../terms.html">Licence terms</a> &middot;
+        <a href="../refunds.html">Refund policy</a> &middot;
+        <a href="../privacy.html">Privacy</a> &middot;
+        <a href="mailto:hello@provenate.dev">hello@provenate.dev</a></p>
+      <p class="u-m0">&copy; 2026 Provenate, a trading name of Moses MUCYO,
+        1 KN 78 St, Kigali, Rwanda.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Provenate
+
+> Durable, machine-readable AI marking for EU AI Act Article 50. A free MIT
+> verifier and a commercial, self-hosted marking engine.
+
+Provenate solves one problem: a C2PA-style manifest in file metadata is stripped by
+CDNs, CMSs and social platforms, after which AI-generated output is no longer
+detectable and the Article 50 obligation is breached. Provenate writes three
+layers — signed manifest, invisible DCT watermark, perceptual fingerprint — so the
+marking survives delivery and re-encoding.
+
+Key facts:
+- Article 50 applied from 2 August 2026; machine-readable marking for systems
+  already on the market became enforceable 2 December 2026.
+- Penalties reach EUR 15 million or 3% of global annual turnover.
+- The verifier is free and MIT licensed: `npx provenate verify image.png`.
+- Verdicts: durable (0), fragile (1), unmarked (2), invalid (3). "Fragile" means
+  metadata-only marking that a CDN will erase.
+- The marking engine is self-hosted and validates licences offline, with no
+  network calls, so it works in air-gapped and regulated environments.
+- Not C2PA-conformant; it is a native signed manifest with a documented seam for a
+  c2pa-rs backend.
+- Images only (PNG, JPEG), minimum 160x160 pixels.
+
+## Docs
+- [Quickstart](https://provenate.dev/docs/quickstart): install, mark, verify
+- [Why metadata is not enough](https://provenate.dev/docs/why-metadata-is-not-enough): the core technical argument
+- [Verdicts](https://provenate.dev/docs/verdicts): exit codes and CI thresholds
+- [Evidence logs](https://provenate.dev/docs/evidence): hash-chained audit records
+- [Pricing](https://provenate.dev/pricing): free verifier; engine from $1,500/yr

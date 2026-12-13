@@ -102,24 +102,176 @@ function json(data, status = 200) {
   });
 }
 
+/** Minimal escaping for values interpolated into the HTML part. */
+function esc(v) {
+  return String(v).replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+}
+
+/**
+ * The licence email. Every paying customer receives exactly this, and it is
+ * the only thing they get for their money, so it has to be unambiguous.
+ *
+ * Built as tables with inline styles because that is what email clients
+ * render reliably; a stylesheet or flexbox would collapse in Outlook. A plain
+ * text part is sent alongside, which is what text-only clients show and what
+ * keeps the message out of spam filters that distrust HTML-only mail.
+ */
+function licenceEmailHtml(token, claims, expires) {
+  const ink = "#16191d", soft = "#555d66", line = "#e4e0d8";
+  const bg = "#faf8f4", accent = "#15594a", panel = "#101316";
+  const mono = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+  const sans = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+
+  const step = (n, title, body) => `
+    <tr>
+      <td style="padding:0 0 22px 0;vertical-align:top;width:30px">
+        <div style="width:24px;height:24px;border-radius:12px;background:${accent};
+                    color:#ffffff;font:600 12px/24px ${mono};text-align:center">${n}</div>
+      </td>
+      <td style="padding:0 0 22px 0;vertical-align:top">
+        <div style="font:600 15px/1.4 ${sans};color:${ink};padding:3px 0 6px">${title}</div>
+        ${body}
+      </td>
+    </tr>`;
+
+  const code = (text) => `
+    <div style="font:13px/1.6 ${mono};color:#d6dbe0;background:${panel};
+                border-radius:6px;padding:11px 14px;word-break:break-all">${text}</div>`;
+
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Provenate licence</title></head>
+<body style="margin:0;padding:0;background:${bg};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">
+  Your ${esc(claims.tier)} licence key, and the three commands to start using it.
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="background:${bg};padding:32px 16px">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+       style="max-width:560px;background:#ffffff;border:1px solid ${line};border-radius:8px">
+
+  <tr><td style="padding:28px 32px 0 32px">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td style="padding-right:9px">
+        <div style="width:9px;height:9px;border-radius:5px;background:${accent}"></div></td>
+      <td style="font:600 16px/1 ${sans};color:${ink};letter-spacing:-0.01em">Provenate</td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="padding:22px 32px 0 32px">
+    <h1 style="margin:0 0 10px;font:600 23px/1.25 ${sans};color:${ink};letter-spacing:-0.02em">
+      Your licence key</h1>
+    <p style="margin:0;font:15px/1.6 ${sans};color:${soft}">
+      <strong style="color:${ink}">${esc(claims.tier)}</strong> &middot;
+      ${esc(claims.deployments || 1)} production deployment${(claims.deployments || 1) > 1 ? "s" : ""} &middot;
+      valid until <strong style="color:${ink}">${esc(expires)}</strong>
+    </p>
+  </td></tr>
+
+  <tr><td style="padding:20px 32px 0 32px">
+    <div style="font:13px/1.65 ${mono};color:#d6dbe0;background:${panel};
+                border-radius:6px;padding:16px 18px;word-break:break-all">${esc(token)}</div>
+    <p style="margin:9px 0 0;font:13px/1.5 ${sans};color:#8b9298">
+      Select the whole block above and copy it.</p>
+  </td></tr>
+
+  <tr><td style="padding:28px 32px 0 32px">
+    <div style="font:600 11px/1 ${mono};letter-spacing:0.09em;color:${accent};
+                text-transform:uppercase;padding-bottom:16px">Getting started</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${step(1, "Install the key", code("export PROVENATE_LICENSE=&quot;paste-the-key-here&quot;") +
+        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
+           To keep it permanently instead:
+           <span style="font-family:${mono};font-size:12px">mkdir -p ~/.provenate</span> and save
+           the key to <span style="font-family:${mono};font-size:12px">~/.provenate/license</span>.</p>`)}
+      ${step(2, "Check it worked", code("provenate-mark license") +
+        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
+           Prints your tier and expiry date. No network call is made &mdash; licences
+           validate offline.</p>`)}
+      ${step(3, "Mark your first image", code(
+        "provenate-mark keygen -o signing.key<br>" +
+        "provenate-mark mark in.png -o out.png \\<br>" +
+        "&nbsp;&nbsp;&nbsp;&nbsp;-k signing.key --model &quot;your-model-v2&quot;") +
+        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
+           Then <span style="font-family:${mono};font-size:12px">provenate verify out.png</span>
+           should say <strong style="color:#116b44">DURABLE</strong>.</p>`)}
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:4px 32px 30px 32px">
+    <a href="https://provenate.dev/docs/quickstart"
+       style="display:inline-block;background:${accent};color:#ffffff;text-decoration:none;
+              font:600 14px/1 ${sans};padding:12px 20px;border-radius:6px">
+      Read the quickstart</a>
+    <span style="display:inline-block;width:10px"></span>
+    <a href="https://provenate.dev/docs/verdicts"
+       style="display:inline-block;color:${ink};text-decoration:none;border:1px solid ${line};
+              font:600 14px/1 ${sans};padding:11px 19px;border-radius:6px">
+      What the verdicts mean</a>
+  </td></tr>
+
+  <tr><td style="padding:0 32px 28px 32px;border-top:1px solid #efece5">
+    <p style="margin:18px 0 0;font:13px/1.6 ${sans};color:${soft}">
+      Keep this key private &mdash; it is yours alone and sharing it breaches the
+      <a href="https://provenate.dev/terms.html" style="color:${accent}">licence terms</a>.
+      Stuck on anything? Reply to this email; a person reads it.</p>
+  </td></tr>
+
+</table>
+
+<p style="max-width:560px;margin:18px auto 0;font:12px/1.6 ${sans};color:#8b9298;text-align:center">
+  Provenate &middot; a trading name of Moses MUCYO, 1 KN 78 St, Kigali, Rwanda<br>
+  <a href="https://provenate.dev" style="color:#8b9298">provenate.dev</a>
+</p>
+
+</td></tr></table>
+</body></html>`;
+}
+
+function licenceEmailText(token, claims, expires) {
+  return [
+    `Your Provenate licence`,
+    `${claims.tier} - ${claims.deployments || 1} production deployment(s) - valid until ${expires}`,
+    ``,
+    `YOUR KEY`,
+    token,
+    ``,
+    `1. INSTALL IT`,
+    `   export PROVENATE_LICENSE="<the key above>"`,
+    ``,
+    `   Or keep it permanently:`,
+    `   mkdir -p ~/.provenate && pbpaste > ~/.provenate/license`,
+    ``,
+    `2. CHECK IT WORKED`,
+    `   provenate-mark license`,
+    ``,
+    `   Prints your tier and expiry. No network call is made; licences`,
+    `   validate offline.`,
+    ``,
+    `3. MARK YOUR FIRST IMAGE`,
+    `   provenate-mark keygen -o signing.key`,
+    `   provenate-mark mark in.png -o out.png -k signing.key --model "your-model-v2"`,
+    ``,
+    `   Then "provenate verify out.png" should say DURABLE.`,
+    ``,
+    `Quickstart:  https://provenate.dev/docs/quickstart`,
+    `Verdicts:    https://provenate.dev/docs/verdicts`,
+    ``,
+    `Keep this key private. Stuck? Reply to this email; a person reads it.`,
+    ``,
+    `Provenate - a trading name of Moses MUCYO, 1 KN 78 St, Kigali, Rwanda`,
+  ].join("\n");
+}
+
 async function sendLicenceEmail(env, email, token, claims) {
   if (!env.RESEND_API_KEY) {
     console.log(`[dev] licence for ${email}: ${token}`);
     return { delivered: false, reason: "no mail provider configured" };
   }
   const expires = new Date(claims.exp * 1000).toISOString().slice(0, 10);
-  const body = [
-    `Your Provenate licence (${claims.tier}), valid until ${expires}:`,
-    ``,
-    token,
-    ``,
-    `Install it with either of:`,
-    `  export PROVENATE_LICENSE="<the token above>"`,
-    `  mkdir -p ~/.provenate && pbpaste > ~/.provenate/license`,
-    ``,
-    `Check it worked:   provenate-mark license`,
-    `Docs:              https://provenate.dev/docs`,
-  ].join("\n");
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -136,7 +288,10 @@ async function sendLicenceEmail(env, email, token, claims) {
       // Humans reply to a human inbox, never to the sending subdomain.
       reply_to: env.MAIL_REPLY_TO || "hello@provenate.dev",
       subject: `Your Provenate licence (${claims.tier})`,
-      text: body,
+      html: licenceEmailHtml(token, claims, expires),
+      // Sent alongside the HTML: what text-only clients show, and what stops
+      // spam filters marking the message down for being HTML-only.
+      text: licenceEmailText(token, claims, expires),
     }),
   });
   if (res.ok) return { delivered: true, reason: null };

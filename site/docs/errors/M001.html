@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M001 — no manifest found in this file — Provenate docs</title>
+<meta name="description" content="The file carries no Provenate manifest.">
+<link rel="canonical" href="https://provenate.dev/docs/errors/M001">
+<link rel="stylesheet" href="../../style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta property="og:title" content="M001 — no manifest found in this file — Provenate docs">
+<meta property="og:description" content="The file carries no Provenate manifest.">
+<meta property="og:url" content="https://provenate.dev/docs/errors/M001">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="../../">Provenate</a>
+    <nav>
+      <a href="../../#problem" class="hide-sm">Why</a>
+      <a href=".././">Docs</a>
+      <a href="../../#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-shell wrap">
+  <aside class="docs-nav">
+    <h4>Documentation</h4>
+    <ul>
+      <li><a href=".././">Overview</a></li>
+      <li><a href="../quickstart">Quickstart</a></li>
+      <li><a href="../why-metadata-is-not-enough">Why metadata fails</a></li>
+      <li><a href="../verdicts">Verdicts & exit codes</a></li>
+      <li><a href="../errors/">Error codes</a></li>
+      <li><a href="../evidence">Evidence logs</a></li>
+      <li><a href="../pricing">Pricing</a></li>
+    </ul>
+  </aside>
+  <main class="docs-body">
+<h1 id="m001-no-manifest-found-in-this-file">M001 — no manifest found in this file</h1>
+<p>The file carries no Provenate manifest.</p>
+<h2 id="likely-cause">Likely cause</h2>
+<p>Either the file was never marked, or <strong>the metadata was stripped in transit</strong>. The
+second is far more common and is the reason this product exists: CDNs, CMSs and
+social platforms routinely discard metadata.</p>
+<p>If the verdict alongside this finding is <code>DURABLE</code>, the pixel watermark survived
+and the file is still detectable. If it is <code>UNMARKED</code>, nothing survived.</p>
+<h2 id="fix">Fix</h2>
+<p>Mark the original with <code>provenate-mark</code>, which writes a watermark into the pixels
+as well as a manifest into the metadata. See
+<a href="../why-metadata-is-not-enough">why metadata is not enough</a>.</p>
+    <p class="docs-foot">Provenate is a technical control, not legal advice.
+      Whether your system falls under Article&nbsp;50 is a question for your counsel.</p>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="legal u-flush">
+      <p class="u-m0-mb-sm"><a href="../../terms.html">Licence terms</a> &middot;
+        <a href="../../refunds.html">Refund policy</a> &middot;
+        <a href="../../privacy.html">Privacy</a> &middot;
+        <a href="mailto:hello@provenate.dev">hello@provenate.dev</a></p>
+      <p class="u-m0">&copy; 2026 Provenate, a trading name of Moses MUCYO,
+        1 KN 78 St, Kigali, Rwanda.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
