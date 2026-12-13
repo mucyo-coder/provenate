@@ -4,6 +4,9 @@ The public website. Static: no framework, no build step, no JavaScript.
 Four pages, one stylesheet. Deploys as-is.
 
 ```
+vercel.json    security headers. Vercel reads config from the PROJECT ROOT,
+               which for this project is site/ — not the repo root. A copy at
+               the repo root deploys but is silently ignored.
 index.html     the sales page
 terms.html     licence terms        <- names the trader; keep it current
 refunds.html   refund policy
@@ -21,7 +24,7 @@ waiting up to 48 hours for something you do not need.
 
 1. Vercel → **Add New** → **Project** → import this repo.
 2. Framework preset: **Other**. Build command: **leave empty**.
-   Output directory: **`site`**.
+   Root Directory: **`site`**.
 3. Deploy. You get a `*.vercel.app` URL immediately.
 4. Project → **Settings** → **Domains** → add `provenate.dev`. DNS is
    automatic, the domain is already in the account.
