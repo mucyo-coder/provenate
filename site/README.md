@@ -39,8 +39,34 @@ free for one domain, 25 aliases, and it works with Vercel DNS.
 2. Add the two MX records it gives you in Vercel → **Domains** → **DNS**.
 3. Add the aliases `hello@` and `licences@`.
 
-Sending is separate. Resend needs the same domain verified with SPF and DKIM
-TXT records, also added in Vercel DNS. ImprovMX's free plan does not send.
+## Sending (Resend) — use a subdomain, not the root
+
+Sending is a different job from receiving, and mixing them at the root breaks
+both. A domain may publish only **one** SPF record, and ImprovMX owns the
+root's. So verify `send.provenate.dev` in Resend, not `provenate.dev`:
+
+1. Resend → Domains → Add → **`send.provenate.dev`**.
+2. Copy its records from the **Records** tab exactly as shown into Vercel DNS.
+   Resend confirms its MX sits on the subdomain and so "will not affect your
+   existing records on the root domain".
+3. `wrangler secret put RESEND_API_KEY`.
+
+The worker then sends as `Provenate <licences@send.provenate.dev>` with
+`Reply-To: hello@provenate.dev`, so replies land in the ImprovMX inbox.
+Override either with the `MAIL_FROM` / `MAIL_REPLY_TO` vars.
+
+Free tier is 3,000 emails a month and 100 a day — far above what licence
+delivery needs.
+
+### Replying to humans
+
+Resend is for machine mail only. Replies to a customer are just Gmail.
+
+Out of the box your reply goes out from your personal Gmail address, which is
+worth fixing before a buyer emails you. When you want that: add
+`provenate.dev` as a second Resend domain, merge the two SPF includes into one
+root record, and set up Gmail → Settings → Accounts → **Send mail as**. Ten
+minutes, and nothing depends on it until a human writes to you.
 
 ## The licence worker
 

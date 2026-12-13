@@ -13,6 +13,10 @@
  *
  * Secrets (wrangler secret put <NAME>)
  *   SIGNING_KEY_PKCS8   base64 PKCS#8 Ed25519 private key
+ *
+ * Vars (optional, wrangler.toml)
+ *   MAIL_FROM           default "Provenate <licences@send.provenate.dev>"
+ *   MAIL_REPLY_TO       default "hello@provenate.dev"
  *   CREEM_WEBHOOK_SECRET
  *   RESEND_API_KEY
  */
@@ -124,8 +128,13 @@ async function sendLicenceEmail(env, email, token, claims) {
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      from: env.MAIL_FROM || "licences@provenate.dev",
+      // Resend verifies a sending SUBDOMAIN, so the from address lives there.
+      // Sending from the root would need an SPF record at the root, and the
+      // root's single permitted SPF record belongs to inbound forwarding.
+      from: env.MAIL_FROM || "Provenate <licences@send.provenate.dev>",
       to: email,
+      // Humans reply to a human inbox, never to the sending subdomain.
+      reply_to: env.MAIL_REPLY_TO || "hello@provenate.dev",
       subject: `Your Provenate licence (${claims.tier})`,
       text: body,
     }),
@@ -169,7 +178,7 @@ async function handleTrial(request, env) {
     days: TRIAL_DAYS,
     note: `${TRIAL_DAYS}-day trial`,
   });
-  await record(env, `trial:${sub}`, { email, issued: claims.iat, exp: claims.exp });
+  await record(env, `trial:${sub}`, { email, issued: claims.iat, exp: claims.exp, token });
   const mail = await sendLicenceEmail(env, email, token, claims);
 
   return json({
@@ -224,25 +233,65 @@ async function handleCreemWebhook(request, env) {
   const plan = PRODUCT_TIERS[productId];
   if (!plan) return json({ error: `unknown product ${productId}` }, 400);
 
-  // Idempotency: a webhook retry must not mint a second licence.
+  // Idempotency turns on DELIVERY, not on having seen the order. A retry after
+  // a mail-provider outage must still deliver: the customer has paid, and the
+  // licence is the entire thing they bought. Guarding on the order alone would
+  // make one transient Resend failure a permanent loss, recoverable only by
+  // hand — which is the one thing this worker exists to avoid.
+  let prior = null;
   if (env.LICENCES && orderId) {
     const seen = await env.LICENCES.get(`order:${orderId}`);
-    if (seen) return json({ ok: true, idempotent: true });
+    if (seen) {
+      prior = JSON.parse(seen);
+      if (prior.delivered) return json({ ok: true, idempotent: true });
+    }
   }
 
   const sub = await customerId(email);
-  const { token, claims } = await issueLicence(env, {
-    sub,
-    tier: plan.tier,
-    days: plan.days,
-    note: `order ${orderId}`,
-  });
 
-  await record(env, `order:${orderId}`, { email, tier: plan.tier, issued: claims.iat });
-  await record(env, `licence:${sub}`, { email, tier: plan.tier, exp: claims.exp, orderId });
+  // Re-send the licence already minted for this order rather than a second
+  // one, so an order maps to exactly one token however many retries arrive.
+  let token, claims;
+  if (prior?.token && prior?.claims) {
+    ({ token, claims } = prior);
+  } else {
+    ({ token, claims } = await issueLicence(env, {
+      sub,
+      tier: plan.tier,
+      days: plan.days,
+      note: `order ${orderId}`,
+    }));
+  }
+
   const mail = await sendLicenceEmail(env, email, token, claims);
 
-  return json({ ok: true, tier: plan.tier, emailed: mail.delivered });
+  // The token is stored so a lost licence email can be re-sent without
+  // minting a new one. It is a bearer credential for one customer's licence
+  // and is already delivered to them in plaintext by email.
+  await record(env, `order:${orderId}`, {
+    email,
+    tier: plan.tier,
+    issued: claims.iat,
+    token,
+    claims,
+    delivered: mail.delivered,
+  });
+  await record(env, `licence:${sub}`, {
+    email,
+    tier: plan.tier,
+    exp: claims.exp,
+    orderId,
+    token,
+  });
+
+  // Tell Creem to retry. The guard above makes the retry re-send rather than
+  // re-mint, and the stored token means it is recoverable by hand regardless.
+  if (!mail.delivered) {
+    console.error(`licence for order ${orderId} minted but NOT delivered: ${mail.reason}`);
+    return json({ ok: false, tier: plan.tier, emailed: false, reason: mail.reason }, 500);
+  }
+
+  return json({ ok: true, tier: plan.tier, emailed: true });
 }
 
 export default {
