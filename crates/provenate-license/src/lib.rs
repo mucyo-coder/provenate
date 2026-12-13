@@ -160,18 +160,20 @@ pub fn verify(token: &str, pubkey: &VerifyingKey, now: i64) -> Result<Claims, Li
 
 /// The key the engine validates licences against, compiled in.
 ///
-/// # This is the development key
+/// # This is the production key
 ///
-/// Its private half sits in `.dev-keys/` (gitignored) so the system can be run
-/// end to end locally. **Shipping a release with it would let anyone mint their
-/// own licences**, so [`VENDOR_PUBKEY_IS_PLACEHOLDER`] is `true` and the engine
-/// refuses to run unless `PROVENATE_DEV=1` is set. Releasing means generating a
-/// production key, pasting its public half here, and flipping that flag — see
-/// `worker/README.md`.
-pub const VENDOR_PUBKEY_B64: &str = "r7SW54wvSU9gPntb6lwB9uhs3zpOkCFchTUt9GfGK6w=";
+/// Its private half exists in exactly one place: the licence Worker's secret
+/// store, as `SIGNING_KEY_PKCS8`. It is not in this repository, not on a
+/// developer machine, and not recoverable if lost.
+///
+/// **Changing this constant invalidates every licence already sold.** Every
+/// binary in a customer's hands validates against this value, so a new key
+/// means every outstanding licence stops verifying. Treat it as permanent.
+pub const VENDOR_PUBKEY_B64: &str = "RXDt8FtEvj2CHRJ+lW0qaCqtV23WzX4p2bMN/sjS9E4=";
 
-/// Set to `false` as part of cutting a release, once a production key is in place.
-pub const VENDOR_PUBKEY_IS_PLACEHOLDER: bool = true;
+/// `false` since the production key above replaced the development one. CI
+/// refuses to build a tagged release while this is `true`.
+pub const VENDOR_PUBKEY_IS_PLACEHOLDER: bool = false;
 
 pub fn vendor_pubkey() -> Result<VerifyingKey, LicenseError> {
     if VENDOR_PUBKEY_IS_PLACEHOLDER && std::env::var("PROVENATE_DEV").as_deref() != Ok("1") {
@@ -282,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn development_key_is_refused_without_an_explicit_opt_in() {
+    fn vendor_key_matches_the_declared_release_posture() {
         // The guard that stops a dev-keyed build reaching production. If this test
         // ever has to change, a production key is being cut, and the flag below
         // must change with it.
@@ -291,6 +293,13 @@ mod tests {
             assert!(
                 matches!(vendor_pubkey(), Err(LicenseError::Malformed(_))),
                 "a development build must refuse to produce a vendor key"
+            );
+        } else {
+            // A production build must work with no opt-in at all. Were this to
+            // fail, every customer's binary would refuse to run.
+            assert!(
+                vendor_pubkey().is_ok(),
+                "a production build must produce a vendor key without PROVENATE_DEV"
             );
         }
         std::env::set_var("PROVENATE_DEV", "1");
