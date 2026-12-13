@@ -10,7 +10,13 @@ binding = "LICENCES"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
 [vars]
-MAIL_FROM = "licences@provenate.dev"
+# Must be an address at a domain VERIFIED IN RESEND. Resend verifies the
+# sending subdomain, not the root: the root publishes only one SPF record and
+# that one belongs to inbound forwarding. Sending from the root here would
+# fail every licence email after a purchase has already been taken.
+MAIL_FROM = "Provenate <licences@send.provenate.dev>"
+# Replies from customers go to the human inbox, never the sending subdomain.
+MAIL_REPLY_TO = "hello@provenate.dev"
 
 # Secrets, set with `wrangler secret put <NAME>`:
 #   SIGNING_KEY_PKCS8
