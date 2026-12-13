@@ -5,7 +5,7 @@ Four pages, one stylesheet. Deploys as-is.
 
 ```
 index.html     the sales page
-terms.html     licence terms        <- has a [LEGAL NAME] placeholder to fill
+terms.html     licence terms        <- names the trader; keep it current
 refunds.html   refund policy
 privacy.html   privacy policy       <- accurate to what worker/src/index.js stores
 style.css      everything visual
@@ -57,7 +57,5 @@ cd site && python3 -m http.server 8787
 
 ## Before the payment provider sees it
 
-- [ ] Fill `[LEGAL NAME]`, `[ADDRESS]` and `[JURISDICTION]` in `terms.html`,
-      then delete the yellow box
 - [ ] Email forwarding live, so `hello@provenate.dev` actually receives
 - [ ] The GitHub link in the footer resolves — it 404s while the repo is private
