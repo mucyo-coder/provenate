@@ -39,6 +39,16 @@ npx wrangler secret put RESEND_API_KEY
 ./check-secrets.sh
 ```
 
+### Load secrets from a file, never by pasting at the prompt
+
+```bash
+npx wrangler secret put SIGNING_KEY_PKCS8 < ~/provenate-keys/vendor.pkcs8.b64
+```
+
+wrangler reads the value from stdin when stdin is not a terminal. The key
+never reaches the clipboard, a shell history, or a command line, so the
+mistake described below cannot happen. Prefer this form always.
+
 ### The name goes on the command line, the value at the prompt
 
 `wrangler secret put SIGNING_KEY_PKCS8` then prints `Enter a secret value:`,
