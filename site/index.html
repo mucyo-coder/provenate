@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenate — AI content marking that survives your CDN</title>
+<meta name="description" content="EU AI Act Article 50 requires machine-readable marking on AI-generated content. Metadata-based marking is deleted by resizing, re-encoding and CDNs. Provenate marks the pixels.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta property="og:title" content="Provenate — AI content marking that survives your CDN">
+<meta property="og:description" content="Your Article 50 marking is probably being deleted by your own image pipeline. Check it in ten seconds, free.">
+<meta property="og:type" content="website">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="/">Provenate</a>
+    <nav>
+      <a href="#problem" class="hide-sm">Why</a>
+      <a href="#quickstart">Docs</a>
+      <a href="#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ------------------------------------------------------------- hero -->
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">EU AI Act Article 50 &middot; enforceable since 2 December 2026</p>
+    <h1>Your AI content marking is being deleted by your own CDN.</h1>
+    <p class="lede">Article&nbsp;50(2) requires that AI-generated content be marked in a
+      machine-readable way. Almost every tool does this by writing metadata into the
+      file &mdash; and metadata does not survive a resize, a re-encode, or a trip through
+      a CDN. The file arrives at the user stripped, unmarked, and non-compliant.</p>
+    <p class="lede">Provenate marks the pixels instead.</p>
+
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#quickstart">Check your own images &mdash; free</a>
+      <a class="btn btn-ghost" href="#pricing">Pricing</a>
+    </div>
+
+    <div class="terminal">
+      <div class="terminal-bar"><i></i><i></i><i></i><span>zsh</span></div>
+<pre><span class="t-pr">$</span> <span class="t-cmd">npx provenate verify hero-image.jpg</span>
+
+<span class="t-warn">FRAGILE</span> <span class="t-dim">&mdash; marked, but the marking will not survive your pipeline</span>
+
+  manifest     present
+  watermark    <span class="t-warn">absent</span>
+  fingerprint  <span class="t-warn">absent</span>
+
+  <span class="t-warn">W001</span>  Marking is metadata-only. A resize, re-encode or CDN
+        transform removes it and the content becomes unmarked.
+</pre>
+    </div>
+    <p class="small" style="margin-top:0.9rem">The verifier is free, MIT-licensed, and runs
+      entirely on your machine. It never uploads your files.</p>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- problem -->
+<section id="problem">
+  <div class="wrap">
+    <h2>Why metadata-only marking fails</h2>
+    <p class="narrow">Content Credentials and similar schemes attach a signed manifest to the
+      file. That is the correct thing to do, and it is not enough on its own, because the
+      manifest lives in a part of the file that image pipelines are free to discard.</p>
+
+    <div class="grid grid-3">
+      <div class="step">
+        <span class="step-n">1</span>
+        <h3>You mark the file</h3>
+        <p>A signed manifest is written into the file's metadata. Verification passes. You
+          are compliant.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">2</span>
+        <h3>Your pipeline touches it</h3>
+        <p>A thumbnail is generated. An optimiser re-encodes it. A CDN serves a WebP
+          variant. Each of these legitimately drops unknown metadata.</p>
+      </div>
+      <div class="step">
+        <span class="step-n">3</span>
+        <h3>It arrives unmarked</h3>
+        <p>The file the public receives carries no marking at all. Your compliance evidence
+          describes a file nobody was ever served.</p>
+      </div>
+    </div>
+
+    <div class="note narrow">
+      <strong>This is not a hypothetical.</strong> Stripping metadata is the default,
+      documented behaviour of most image optimisers and CDN transform pipelines &mdash; it
+      makes files smaller, which is what they are paid to do. The free Provenate verifier
+      includes a <code>strip</code> command so you can reproduce the failure on your own
+      files in ten seconds, without taking our word for any of this.
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- how -->
+<section id="how">
+  <div class="wrap">
+    <h2>Three layers, so one can be destroyed</h2>
+    <p class="narrow">Provenate writes the same identity into the file three times, at three
+      different levels of durability. A pipeline that destroys one does not destroy the
+      others.</p>
+
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Signed manifest</h3>
+        <p>An Ed25519-signed record of what was generated, by which system, when. Precise,
+          machine-readable, and the first thing to be stripped.</p>
+      </div>
+      <div class="card">
+        <h3>Invisible watermark</h3>
+        <p>A 16-byte identifier encoded in the frequency domain of the pixels themselves.
+          Survives metadata loss, resizing and JPEG re-encoding. Measured at 49.7&nbsp;dB
+          PSNR &mdash; visually lossless.</p>
+      </div>
+      <div class="card">
+        <h3>Perceptual fingerprint</h3>
+        <p>A hash of what the image <em>looks like</em>, not of its bytes. Lets you match a
+          file back to your records even after it has been re-encoded.</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:3.5rem">What the verifier tells you</h2>
+    <div class="narrow" style="margin-top:1.25rem">
+      <div class="verdict-row">
+        <span class="tag tag-durable">Durable</span>
+        <p>Marked, and the marking survives pipeline processing. This is the state you want.</p>
+      </div>
+      <div class="verdict-row">
+        <span class="tag tag-fragile">Fragile</span>
+        <p>Marked today, unmarked after your CDN touches it. Compliant on paper only.</p>
+      </div>
+      <div class="verdict-row">
+        <span class="tag tag-unmarked">Unmarked</span>
+        <p>No marking of any kind was found.</p>
+      </div>
+      <div class="verdict-row">
+        <span class="tag tag-invalid">Invalid</span>
+        <p>A manifest is present but its signature does not verify.</p>
+      </div>
+    </div>
+    <p class="small" style="margin-top:1.25rem">Each verdict has its own exit code, so the
+      verifier works as a CI gate: fail the build when a generated asset is not
+      <code>DURABLE</code>.</p>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- quickstart -->
+<section id="quickstart">
+  <div class="wrap">
+    <h2>Check your own files</h2>
+    <p class="narrow">Nothing to install, no account, no upload. The verifier is free
+      forever under the MIT licence.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar"><i></i><i></i><i></i><span>verify &mdash; free</span></div>
+<pre><span class="t-pr">#</span> <span class="t-dim">check one file</span>
+<span class="t-pr">$</span> <span class="t-cmd">npx provenate verify image.png</span>
+
+<span class="t-pr">#</span> <span class="t-dim">prove the problem to yourself: strip metadata the way a CDN does</span>
+<span class="t-pr">$</span> <span class="t-cmd">npx provenate strip image.png -o stripped.png</span>
+<span class="t-pr">$</span> <span class="t-cmd">npx provenate verify stripped.png</span>
+
+<span class="t-pr">#</span> <span class="t-dim">or with Python</span>
+<span class="t-pr">$</span> <span class="t-cmd">pipx run provenate verify image.png</span>
+</pre>
+    </div>
+
+    <h3 style="margin-top:2.5rem">Marking, with a licence</h3>
+    <div class="terminal" style="margin-top:1rem">
+      <div class="terminal-bar"><i></i><i></i><i></i><span>mark &mdash; licensed</span></div>
+<pre><span class="t-pr">$</span> <span class="t-cmd">provenate-mark mark input.png -o output.png \
+      --generator "acme-diffusion-v3" --licence $PROVENATE_LICENCE</span>
+
+  watermark    1fd0824b3eb282942f8038cb637081f3
+  fingerprint  14e1dc618b8b7396
+  evidence     entry 0 <span class="t-dim">(f02447713c5b4f08...)</span>
+
+<span class="t-pr">$</span> <span class="t-cmd">provenate verify output.png</span>
+<span class="t-ok">DURABLE</span> <span class="t-dim">&mdash; marked, and the marking survives metadata stripping</span>
+</pre>
+    </div>
+
+    <p class="small" style="margin-top:1.25rem">Licences are signed tokens that validate
+      offline against a public key compiled into the binary. There is no licence server to
+      call, which is what makes Provenate usable in air-gapped and regulated
+      environments.</p>
+
+    <div class="grid grid-2" style="margin-top:2.5rem">
+      <div class="card">
+        <h3>CI gate</h3>
+        <p>A GitHub Action that fails the build when a generated asset is not
+          <code>DURABLE</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Evidence log</h3>
+        <p>A hash-chained, append-only record of every marking operation. Tamper-evident, so
+          a regulator can be shown the chain rather than your assurances.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- pricing -->
+<section id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <p class="narrow">Annual licence, per production deployment. A deployment is one
+      production environment &mdash; one cluster, one CI pipeline, or one host. Development,
+      staging and test environments are not counted and need no licence.</p>
+
+    <div class="tiers">
+      <div class="tier">
+        <p class="tier-name">Verifier</p>
+        <p class="price">Free<span> &middot; forever</span></p>
+        <ul>
+          <li>Verify, strip and inspect</li>
+          <li>MIT licensed, source available</li>
+          <li>Runs offline, uploads nothing</li>
+          <li>Unlimited use, including commercial</li>
+        </ul>
+        <a class="btn btn-ghost" href="#quickstart">Get started</a>
+      </div>
+
+      <div class="tier featured">
+        <span class="featured-flag">Most teams</span>
+        <p class="tier-name">Single</p>
+        <p class="price">$299<span> / year</span></p>
+        <ul>
+          <li>1 production deployment</li>
+          <li>Durable marking engine</li>
+          <li>Evidence log</li>
+          <li>Updates for the licence term</li>
+          <li>Email support</li>
+        </ul>
+        <a class="btn btn-primary" href="#trial">Start a 14-day trial</a>
+      </div>
+
+      <div class="tier">
+        <p class="tier-name">Multi</p>
+        <p class="price">$1,500<span> / year</span></p>
+        <ul>
+          <li>5 production deployments</li>
+          <li>Everything in Single</li>
+          <li>Trust-list maintenance</li>
+          <li>Two business day support</li>
+          <li>Invoice and purchase order accepted</li>
+        </ul>
+        <a class="btn btn-ghost" href="#trial">Start a 14-day trial</a>
+      </div>
+
+      <div class="tier">
+        <p class="tier-name">Site</p>
+        <p class="price">$12,000<span> / year</span></p>
+        <ul>
+          <li>Unlimited deployments</li>
+          <li>Everything in Multi</li>
+          <li>Named contact for audit questions</li>
+          <li>Invoice and purchase order accepted</li>
+        </ul>
+        <a class="btn btn-ghost" href="mailto:hello@provenate.dev?subject=Site%20licence">Contact</a>
+      </div>
+    </div>
+
+    <p class="small" style="margin-top:1.75rem">Prices in US dollars. Sales tax and VAT are
+      calculated and remitted at checkout by our merchant of record. See the
+      <a href="/refunds.html">refund policy</a> and <a href="/terms.html">licence terms</a>.</p>
+
+    <div id="trial" class="note narrow" style="margin-top:2.5rem">
+      <strong>14-day trial.</strong> A trial licence is issued to your email address
+      immediately, with no card and no call. It is the full engine; it stops working on day
+      fifteen. Request one at
+      <a href="mailto:hello@provenate.dev?subject=Trial%20licence">hello@provenate.dev</a>
+      or run <code>provenate-mark trial --email you@company.com</code>.
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- limits -->
+<section id="limits">
+  <div class="wrap narrow">
+    <h2>What Provenate does not do</h2>
+    <p>Overstating a compliance tool is the one unrecoverable mistake, so this list is
+      deliberately on the front page rather than buried.</p>
+    <ul class="muted" style="font-size:0.9375rem; padding-left:1.2rem">
+      <li style="margin-bottom:0.5rem"><strong>It is not C2PA-conformant.</strong> Provenate
+        uses its own signed manifest format. Full C2PA conformance requires JUMBF,
+        COSE_Sign1 and an X.509 chain to the C2PA Trust List &mdash; a certificate authority
+        relationship, not a feature. The manifest layer is a documented interface so a
+        conformant implementation can be dropped in.</li>
+      <li style="margin-bottom:0.5rem"><strong>Images only, for now.</strong> PNG and JPEG.
+        Audio and video are not supported.</li>
+      <li style="margin-bottom:0.5rem"><strong>Minimum 160&times;160 pixels.</strong> Smaller
+        images do not contain enough frequency-domain capacity to carry the payload.</li>
+      <li style="margin-bottom:0.5rem"><strong>Not adversarially robust.</strong> The
+        watermark survives ordinary, non-malicious image pipelines. It is not designed to
+        resist someone who knows it is there and is actively trying to remove it.</li>
+      <li style="margin-bottom:0.5rem"><strong>It is not legal advice.</strong> Provenate is
+        a technical control that helps you implement machine-readable marking. Whether your
+        particular system and deployment fall under Article 50, and what else you may owe,
+        is a question for your counsel.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- faq -->
+<section id="faq">
+  <div class="wrap narrow">
+    <h2>Questions</h2>
+
+    <details>
+      <summary>What exactly does Article 50 require?</summary>
+      <div class="body">
+        <p>Article 50(2) of Regulation (EU) 2024/1689 requires providers of AI systems that
+          generate synthetic image, audio, video or text content to ensure the outputs are
+          marked in a machine-readable format and detectable as artificially generated or
+          manipulated. The marking must be effective, interoperable, robust and reliable as
+          far as is technically feasible.</p>
+        <p>The word that matters commercially is <em>robust</em>. Marking that your own
+          delivery pipeline removes is not robust.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Wasn't the AI Act delayed?</summary>
+      <div class="body">
+        <p>Parts of it were. Article 50's transparency obligations were not delayed in the
+          same way, and the grace period for systems placed on the market before the Act
+          applied expired on 2 December 2026. A widespread belief that the whole Act slipped
+          is, as far as we can tell, the main reason so many teams have marking that does
+          not survive their own CDN.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Why should I believe the watermark survives anything?</summary>
+      <div class="body">
+        <p>Don't. The free verifier ships with a <code>strip</code> command that removes all
+          metadata exactly as an optimiser would. Mark a file, strip it, verify it again. If
+          the verdict is not <code>DURABLE</code>, we have no product and you should not pay
+          us.</p>
+        <p>The integration test suite contains a test named
+          <code>survives_metadata_stripping</code>. It runs on every commit.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Will it visibly damage my images?</summary>
+      <div class="body">
+        <p>Measured at 49.7&nbsp;dB peak signal-to-noise ratio on photographic content.
+          Anything above roughly 40&nbsp;dB is considered visually lossless. The maximum
+          change to any single colour channel is small and concentrated in mid-frequency
+          detail where the eye is least sensitive.</p>
+        <p>Verify it yourself: mark a file and difference it against the original.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Does it phone home?</summary>
+      <div class="body">
+        <p>No. Licences are signed tokens verified offline against a public key compiled
+          into the binary. The marking engine makes no network connections at all. Your
+          files and your generation metadata never leave your infrastructure.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>What happens when my licence expires?</summary>
+      <div class="body">
+        <p>The marking engine stops producing new marks. Nothing you have already marked is
+          affected, and the free verifier keeps working forever &mdash; files marked during
+          your licence term remain verifiable by anyone, indefinitely, with no dependency on
+          us continuing to exist.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>Can I use this if I'm not in the EU?</summary>
+      <div class="body">
+        <p>Article 50 applies to AI systems placed on the EU market or whose output is used
+          in the EU, regardless of where the provider is established. Separately, durable
+          provenance marking is increasingly expected by platforms and customers for reasons
+          unrelated to EU law.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#quickstart">Quickstart</a></li>
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#pricing">Pricing</a></li>
+          <li><a href="#limits">Limitations</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/terms.html">Licence terms</a></li>
+          <li><a href="/refunds.html">Refund policy</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:hello@provenate.dev">hello@provenate.dev</a></li>
+          <li><a href="https://github.com/mucyo-coder/provenate">Source on GitHub</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <p style="margin:0">&copy; 2026 Provenate. The verifier is MIT licensed. The marking
+        engine is licensed commercially.</p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

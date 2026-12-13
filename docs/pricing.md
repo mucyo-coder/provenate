@@ -6,7 +6,7 @@ paid.
 
 | | Verifier | Single | Multi | Site |
 |---|---|---|---|---|
-| **Price** | **Free** | **$1,500**/yr | **$4,500**/yr | **$12,000**/yr |
+| **Price** | **Free** | **$299**/yr | **$1,500**/yr | **$12,000**/yr |
 | Production deployments | — | 1 | 5 | Unlimited |
 | Verify, fingerprint, strip | ✓ | ✓ | ✓ | ✓ |
 | Apply durable marking | — | ✓ | ✓ | ✓ |
@@ -14,7 +14,7 @@ paid.
 | Updates & trust-list maintenance | — | ✓ | ✓ | ✓ |
 | Support | GitHub issues | Email | Email | Priority email |
 
-[Start a 14-day trial](https://provenate.dev/trial) — no card. When it expires the
+[Start a 14-day trial](https://provenate.dev/#trial) — no card. When it expires the
 engine stops; the verifier keeps working.
 
 ## "Adobe's C2PA SDK is free. Why pay?"

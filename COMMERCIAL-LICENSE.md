@@ -18,8 +18,8 @@ and need no separate licence.
 | Tier | Deployments | Price |
 |---|---|---|
 | Trial | 1 | Free, 14 days, then the engine stops |
-| Single | 1 | $1,500 / year |
-| Multi | 5 | $4,500 / year |
+| Single | 1 | $299 / year |
+| Multi | 5 | $1,500 / year |
 | Site | Unlimited | $12,000 / year |
 
 Includes updates and trust-list maintenance for the licence term.
