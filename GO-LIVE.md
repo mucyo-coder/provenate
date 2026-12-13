@@ -8,15 +8,31 @@ rail is not already tested when it arrives, that moment is spent.
 
 ---
 
-## Stage 0 — Buy the domain (you, today, $10)
+## Stage 0 — Buy the domain — DONE 13 Dec 2026
 
-Everything downstream blocks on it: Creem needs a live site, Resend needs the
-domain to send licence email that does not land in spam, the docs need a home.
+- [x] Domain bought
+- [ ] Nameservers on Cloudflare
 
-- [ ] Buy `provenate.dev` (Cloudflare Registrar, at cost, no upsells)
-- [ ] Nameservers to Cloudflare
+## Stage 0b — Put the site up (built; you deploy)
+
+`site/` is built and committed. Four pages, static, no build step. Deploy
+instructions and the email-routing step are in `site/README.md`.
+
+Creem will not review an application without a live site carrying visible
+pricing, licence terms, a refund policy, a privacy policy and a working
+contact address. All five exist. Two things are still yours:
+
+- [ ] Fill `[LEGAL NAME]`, `[ADDRESS]`, `[JURISDICTION]` in `site/terms.html`
+      and delete the yellow banner
+- [ ] Turn on Cloudflare Email Routing so `hello@provenate.dev` receives
+- [ ] Deploy to Cloudflare Pages, output directory `site`
+- [ ] Add the custom domain
 
 ## Stage 1 — Money rail (you, days of waiting, start now)
+
+Make the repo public (Stage 4) *before* submitting to Creem — the site's
+footer links to GitHub, and a reviewer who clicks a 404 is a reviewer who
+declines.
 
 - [ ] Wise: request USD / EUR / GBP account details
 - [ ] Payoneer: start, **do not fund** ($29.95/yr inactivity fee under $6,000)
