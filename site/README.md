@@ -42,6 +42,27 @@ free for one domain, 25 aliases, and it works with Vercel DNS.
 2. Add the two MX records it gives you in Vercel → **Domains** → **DNS**.
 3. Add the aliases `hello@` and `licences@`.
 
+## DMARC — publish it before anything else sends
+
+Forwarded mail breaks SPF by design: the message reaches Gmail from
+ImprovMX's servers while still claiming the original sender's From address.
+On a domain with no reputation and no DMARC, Gmail's answer is the spam
+folder. Publish this once, in Vercel DNS:
+
+```
+Name   _dmarc
+Type   TXT
+Value  v=DMARC1; p=none; rua=mailto:dmarc@provenate.dev
+```
+
+`p=none` is monitor-only — it cannot break delivery, it only asks receivers
+to report. Add `dmarc@provenate.dev` as an ImprovMX alias so the daily XML
+reports do not land in the inbox you actually read.
+
+Leave it at `p=none` until Resend has been sending for a few weeks and the
+reports are clean. Tightening to `quarantine` before then will bounce your
+own licence emails.
+
 ## Sending (Resend) — use a subdomain, not the root
 
 Sending is a different job from receiving, and mixing them at the root breaks
