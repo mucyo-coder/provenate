@@ -24,23 +24,49 @@ contact address. All five exist. Two things are still yours:
 
 - [ ] Fill `[LEGAL NAME]`, `[ADDRESS]`, `[JURISDICTION]` in `site/terms.html`
       and delete the yellow banner
-- [ ] Turn on Cloudflare Email Routing so `hello@provenate.dev` receives
-- [ ] Deploy to Cloudflare Pages, output directory `site`
+- [ ] Email forwarding so `hello@provenate.dev` receives (see `site/README.md`)
+- [ ] Deploy the `site/` directory (Vercel — the domain is already there)
 - [ ] Add the custom domain
 
-## Stage 1 — Money rail (you, days of waiting, start now)
+## Stage 1 — Money rail (you, weeks of waiting, start now)
+
+Verified against Creem's own docs on 13 Dec 2026:
+
+- **Rwanda is a supported merchant country.** It appears in the list of 143
+  with no restriction marker. No US or EU entity is needed.
+- **Minimum payout is $50**, not any amount. Payouts run twice a month, on the
+  1st and the 15th, and payments are held 7–12 days for risk assessment first.
+  Payout fee is $7 or 1%, whichever is greater.
+- **Payout goes to a bank account**, or to USDC on Polygon (2%). Wise is *not*
+  listed as a payout method. Creem's bank-transfer partner restrictions link to
+  Wise's own country list, which suggests Wise is the rail underneath, but the
+  docs never say a seller may nominate a Wise account. Ask support before
+  assuming it.
+- Creem is Armitage Labs OÜ, Estonia. They are the seller of record, so they
+  calculate and remit EU VAT and US sales tax, not you.
 
 Make the repo public (Stage 4) *before* submitting to Creem — the site's
 footer links to GitHub, and a reviewer who clicks a 404 is a reviewer who
 declines.
 
-- [ ] Wise: request USD / EUR / GBP account details
-- [ ] Payoneer: start, **do not fund** ($29.95/yr inactivity fee under $6,000)
-- [ ] Creem: apply. Needs the live domain and a description of what you sell
+- [ ] Register an Individual Enterprise at **org.rdb.rw** — free, same day.
+      Gives you a business name, a registered address that is not your home,
+      and a TIN. Needed for Creem's KYC and for any enterprise buyer's vendor
+      onboarding.
+- [ ] Ask Creem support two questions *before* applying: can payouts go to a
+      Wise USD/EUR account, and does a tool that marks and verifies images
+      (generating nothing) fall outside the Generative AI restriction. Their
+      docs scope that restriction to products that generate or edit images and
+      video, so it should not apply, but get it in writing.
+- [ ] Bank account that can receive USD or EUR. USDC on Polygon is the
+      documented fallback where bank setup is hard.
+- [ ] Creem: apply. Verification is KYC/KYB and typically 1–2 working days,
+      but the account review is the strictest in the category.
 - [ ] Creem: create the products, copy the ids into `PRODUCT_TIERS`
       in `worker/src/index.js` — the placeholders are `prod_single` etc.
-- [ ] **Push $5 through Creem to withdrawal in Wise.** Not to "paid".
-      To money that has landed. This is the gate on everything else.
+- [ ] **Push about $60 through Creem to money landed in your bank.** Not $5:
+      you cannot withdraw below $50. Budget three weeks for the full cycle —
+      risk hold, then the next 1st or 15th. This is the gate on launching.
 - [ ] Resend: verify the domain (SPF + DKIM). An unverified sender means
       licence keys arrive in spam, and a buyer who cannot find their key
       asks for a refund.
