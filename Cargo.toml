@@ -4,7 +4,6 @@ members = [
     "crates/provenate-core",
     "crates/provenate-license",
     "crates/provenate-verify",
-    "crates/provenate-engine",
     "crates/provenate-cli",
 ]
 
@@ -13,7 +12,7 @@ version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
 authors = ["Provenate"]
-repository = "https://github.com/provenate/provenate"
+repository = "https://github.com/mucyo-coder/provenate"
 
 [workspace.dependencies]
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }

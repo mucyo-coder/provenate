@@ -90,10 +90,9 @@ Exit codes: `0` durable · `1` fragile · `2` unmarked · `3` invalid.
 
 ## Applying the marking
 
-`provenate-mark` is the commercial half. It runs **entirely on your machine** — your
-signing key and your unreleased content never leave your infrastructure, and there is
-no service to depend on. Licences validate **offline**, so it works in air-gapped
-builds.
+`provenate-mark` is the commercial half, distributed as a signed binary from
+the releases page; its source lives in a separate private repository. It runs
+**entirely on your machine** — your
 
 ```bash
 provenate-mark keygen -o signing.key
@@ -149,5 +148,6 @@ A compliance tool that overstates itself is worse than none, so:
 ## Licence
 
 The verifier (`provenate`, `provenate-core`, `provenate-verify`, wrappers, action,
-MCP server) is **MIT**. The marking engine (`provenate-engine`, `provenate-mark`) is
+MCP server) is **MIT** and is all of this repository. The marking engine
+(`provenate-engine`, `provenate-mark`) is not here at all; it is
 **commercial** — see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).

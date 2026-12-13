@@ -43,29 +43,12 @@ pub const CODE_BITS: usize = PAYLOAD_BYTES * 8 + 32;
 /// mirror symmetry between the two is what makes them perceptually equivalent
 /// and therefore safe to reorder. Collapsing one side hides that.
 #[allow(clippy::identity_op)]
-const COEF_A: usize = 1 * dct::N + 3; // u=3, v=1
-const COEF_B: usize = 3 * dct::N + 1; // u=1, v=3
+pub const COEF_A: usize = 1 * dct::N + 3; // u=3, v=1
+pub const COEF_B: usize = 3 * dct::N + 1; // u=1, v=3
 
-const MIN_BLOCKS: usize = CODE_BITS * 2;
+pub const MIN_BLOCKS: usize = CODE_BITS * 2;
 /// Smallest side length we accept, so that `MIN_BLOCKS` is reachable.
 pub const MIN_SIDE: u32 = 160;
-
-const STRENGTH_SCALE: f32 = 0.35;
-const STRENGTH_MIN: f32 = 8.0;
-const STRENGTH_MAX: f32 = 40.0;
-
-/// Expand a payload into the 160-bit code word, MSB first.
-fn encode_bits(payload: &[u8; PAYLOAD_BYTES]) -> [u8; CODE_BITS] {
-    let mut bits = [0u8; CODE_BITS];
-    let crc = crc32(payload);
-    let mut all = [0u8; PAYLOAD_BYTES + 4];
-    all[..PAYLOAD_BYTES].copy_from_slice(payload);
-    all[PAYLOAD_BYTES..].copy_from_slice(&crc.to_be_bytes());
-    for (i, bit) in bits.iter_mut().enumerate() {
-        *bit = (all[i / 8] >> (7 - (i % 8))) & 1;
-    }
-    bits
-}
 
 /// Collapse a 160-bit code word back to a payload, verifying the CRC.
 fn decode_bits(bits: &[u8; CODE_BITS]) -> Option<[u8; PAYLOAD_BYTES]> {
@@ -92,6 +75,11 @@ fn decode_bits(bits: &[u8; CODE_BITS]) -> Option<[u8; PAYLOAD_BYTES]> {
 
 /// An RGB8 image as a flat buffer, carried around without the `image` crate's types
 /// so that this module stays testable in isolation.
+///
+/// Embedding lives in the commercial engine, not here. This crate reads
+/// watermarks; writing them is the licensed capability. The shared primitives
+/// below are public so the engine can build on them without duplicating logic
+/// that would then be free to drift away from the extractor.
 pub struct Rgb<'a> {
     pub w: u32,
     pub h: u32,
@@ -99,27 +87,15 @@ pub struct Rgb<'a> {
 }
 
 #[inline]
-fn rgb_to_y(r: f32, g: f32, b: f32) -> f32 {
+pub fn rgb_to_y(r: f32, g: f32, b: f32) -> f32 {
     0.299 * r + 0.587 * g + 0.114 * b
 }
 
-/// Replace the luma of a pixel while preserving its chroma, operating directly in RGB.
-///
-/// Shifting all three channels by the same delta moves Y by that delta exactly
-/// (since the luma weights sum to 1) and leaves Cb and Cr untouched, which avoids
-/// a full YCbCr round trip and the rounding it would cost.
-#[inline]
-fn shift_luma(px: &mut [u8], delta: f32) {
-    for c in px.iter_mut().take(3) {
-        *c = (*c as f32 + delta).clamp(0.0, 255.0).round() as u8;
-    }
-}
-
-fn block_count(w: u32, h: u32) -> (usize, usize) {
+pub fn block_count(w: u32, h: u32) -> (usize, usize) {
     ((w / dct::N as u32) as usize, (h / dct::N as u32) as usize)
 }
 
-fn check_size(w: u32, h: u32) -> Result<(usize, usize)> {
+pub fn check_size(w: u32, h: u32) -> Result<(usize, usize)> {
     let (bx, by) = block_count(w, h);
     if bx * by < MIN_BLOCKS {
         return Err(Error::TooSmall {
@@ -129,56 +105,6 @@ fn check_size(w: u32, h: u32) -> Result<(usize, usize)> {
         });
     }
     Ok((bx, by))
-}
-
-/// Write `payload` into the image's pixels. Returns the number of blocks used.
-pub fn embed(img: &mut Rgb<'_>, payload: &[u8; PAYLOAD_BYTES]) -> Result<usize> {
-    let (bx, by) = check_size(img.w, img.h)?;
-    let bits = encode_bits(payload);
-    let stride = img.w as usize * 3;
-
-    for byi in 0..by {
-        for bxi in 0..bx {
-            let bit = bits[(byi * bx + bxi) % CODE_BITS];
-
-            // Lift the block's luma into a float buffer.
-            let mut blk = [0f32; dct::N * dct::N];
-            for y in 0..dct::N {
-                for x in 0..dct::N {
-                    let off = (byi * dct::N + y) * stride + (bxi * dct::N + x) * 3;
-                    let px = &img.data[off..off + 3];
-                    blk[y * dct::N + x] = rgb_to_y(px[0] as f32, px[1] as f32, px[2] as f32);
-                }
-            }
-
-            // Adaptive strength from this block's own activity.
-            let mean = blk.iter().sum::<f32>() / (dct::N * dct::N) as f32;
-            let var =
-                blk.iter().map(|v| (v - mean) * (v - mean)).sum::<f32>() / (dct::N * dct::N) as f32;
-            let strength = (STRENGTH_SCALE * var.sqrt()).clamp(STRENGTH_MIN, STRENGTH_MAX);
-
-            let mut coef = dct::forward(&blk);
-            let mid = (coef[COEF_A] + coef[COEF_B]) / 2.0;
-            if bit == 1 {
-                coef[COEF_A] = mid + strength / 2.0;
-                coef[COEF_B] = mid - strength / 2.0;
-            } else {
-                coef[COEF_A] = mid - strength / 2.0;
-                coef[COEF_B] = mid + strength / 2.0;
-            }
-            let out = dct::inverse(&coef);
-
-            // Apply the luma difference back onto the original pixels.
-            for y in 0..dct::N {
-                for x in 0..dct::N {
-                    let i = y * dct::N + x;
-                    let off = (byi * dct::N + y) * stride + (bxi * dct::N + x) * 3;
-                    shift_luma(&mut img.data[off..off + 3], out[i] - blk[i]);
-                }
-            }
-        }
-    }
-    Ok(bx * by)
 }
 
 /// Result of attempting to read a watermark back out.
@@ -257,25 +183,19 @@ mod tests {
         v
     }
 
-    #[test]
-    fn embed_then_extract_roundtrips() {
-        let (w, h) = (320u32, 320u32);
-        let mut data = test_image(w, h);
-        let payload: [u8; PAYLOAD_BYTES] = *b"provenate-test01";
-        let blocks = embed(
-            &mut Rgb {
-                w,
-                h,
-                data: &mut data,
-            },
-            &payload,
-        )
-        .unwrap();
-        assert_eq!(blocks, 40 * 40);
-
-        let got = extract(w, h, &data).expect("watermark should be readable");
-        assert_eq!(got.payload, payload);
-        assert!(got.confidence > 0.95, "confidence was {}", got.confidence);
+    /// The framing the embedder must produce: payload, then its CRC32, MSB
+    /// first. Written out here rather than imported so that this crate tests
+    /// the decoder against the *specification* and not against whatever the
+    /// encoder in the engine happens to do.
+    fn frame(payload: &[u8; PAYLOAD_BYTES]) -> [u8; CODE_BITS] {
+        let mut all = [0u8; PAYLOAD_BYTES + 4];
+        all[..PAYLOAD_BYTES].copy_from_slice(payload);
+        all[PAYLOAD_BYTES..].copy_from_slice(&crate::crc::crc32(payload).to_be_bytes());
+        let mut bits = [0u8; CODE_BITS];
+        for (i, bit) in bits.iter_mut().enumerate() {
+            *bit = (all[i / 8] >> (7 - (i % 8))) & 1;
+        }
+        bits
     }
 
     #[test]
@@ -287,53 +207,31 @@ mod tests {
     }
 
     #[test]
-    fn survives_mild_noise() {
-        let (w, h) = (512u32, 512u32);
-        let mut data = test_image(w, h);
-        let payload: [u8; PAYLOAD_BYTES] = *b"robustness-test!";
-        embed(
-            &mut Rgb {
-                w,
-                h,
-                data: &mut data,
-            },
-            &payload,
-        )
-        .unwrap();
-
-        let mut seed = 99u32;
-        for b in data.iter_mut() {
-            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-            let n = ((seed >> 16) % 7) as i32 - 3;
-            *b = (*b as i32 + n).clamp(0, 255) as u8;
-        }
-
-        let got = extract(w, h, &data).expect("should survive +/-3 noise");
-        assert_eq!(got.payload, payload);
-    }
-
-    #[test]
     fn rejects_images_below_minimum() {
-        let (w, h) = (64u32, 64u32);
-        let mut data = test_image(w, h);
-        let err = embed(
-            &mut Rgb {
-                w,
-                h,
-                data: &mut data,
-            },
-            &[0u8; PAYLOAD_BYTES],
-        )
-        .unwrap_err();
+        let err = check_size(64, 64).unwrap_err();
         assert!(matches!(err, Error::TooSmall { .. }));
+        assert!(check_size(320, 320).is_ok());
     }
 
     #[test]
     fn crc_catches_corruption() {
         let payload = [7u8; PAYLOAD_BYTES];
-        let mut bits = encode_bits(&payload);
+        let mut bits = frame(&payload);
         assert_eq!(decode_bits(&bits), Some(payload));
         bits[3] ^= 1;
         assert_eq!(decode_bits(&bits), None);
+    }
+
+    /// Geometry is shared with the embedder in the commercial crate. If these
+    /// numbers move, marks written by the engine land in the wrong blocks.
+    #[test]
+    // Same deliberate `1 *` symmetry as the constants themselves; collapsing
+    // it here would hide what the assertion is checking.
+    #[allow(clippy::identity_op)]
+    fn block_geometry_is_stable() {
+        assert_eq!(block_count(320, 320), (40, 40));
+        assert_eq!(COEF_A, 1 * dct::N + 3);
+        assert_eq!(COEF_B, 3 * dct::N + 1);
+        assert_eq!(CODE_BITS, 160);
     }
 }

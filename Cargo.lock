@@ -443,7 +443,6 @@ dependencies = [
  "anyhow",
  "clap",
  "provenate-core",
- "provenate-engine",
  "provenate-license",
  "provenate-verify",
  "serde_json",
@@ -456,23 +455,6 @@ dependencies = [
  "base64",
  "ed25519-dalek",
  "image",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
-]
-
-[[package]]
-name = "provenate-engine"
-version = "0.1.0"
-dependencies = [
- "base64",
- "ed25519-dalek",
- "image",
- "provenate-core",
- "provenate-license",
- "provenate-verify",
- "rand_core",
  "serde",
  "serde_json",
  "sha2",
