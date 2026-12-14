@@ -132,8 +132,9 @@ def absolutise(body_html: str, slug: str) -> str:
         if not path:
             return m.group(0)
         target = posixpath.normpath(posixpath.join(here, path))
-        if path.endswith("/") and not target.endswith("/"):
-            target += "/"
+        # Keep the trailing slash off: the site serves /docs/errors, and
+        # /docs/errors/ only 308-redirects to it. Linking to the redirect
+        # works but costs every reader an extra round trip.
         return f'href={quote}{target}{"#" + frag if frag else ""}{quote}'
 
     return re.sub(r'href=(["\'])(.*?)\1', fix, body_html)
