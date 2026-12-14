@@ -93,5 +93,56 @@ j = await r.json();
 check("short-circuits as idempotent", j.idempotent === true);
 check("no third send", sent.length === 2, `got ${sent.length}`);
 
+console.log("\n4. Creem's real product ids, supplied as configuration");
+{
+  // Creem mints ids like prod_3xK9vQ..., which cannot be known before the
+  // products exist. This is the path that runs the first time a stranger pays,
+  // so it is worth more than a comment in wrangler.toml.
+  const REAL_ID = "prod_3xK9vQmZ1aBcDeFg";
+
+  const payload = JSON.stringify({
+    eventType: "checkout.completed",
+    object: {
+      customer: { email: "configured@acme.com" },
+      product: { id: REAL_ID },
+      order: { id: "ord_cfg_1" },
+    },
+  });
+  const sig = await sign(payload);
+
+  // Unmapped: must refuse rather than silently issue the wrong tier.
+  let res = await worker.fetch(
+    new Request("https://x/webhook/creem", {
+      method: "POST",
+      headers: { "creem-signature": sig },
+      body: payload,
+    }),
+    env
+  );
+  let out = await res.json();
+  check("an unmapped product id is refused", res.status === 400, `got ${res.status}`);
+  check("the refusal names the id", String(out.error).includes(REAL_ID), out.error);
+  check("and says where to fix it", String(out.hint || "").includes("CREEM_PRODUCT"), out.hint);
+
+  // Mapped through the environment: the same event must now be honoured.
+  const before = sent.length;
+  res = await worker.fetch(
+    new Request("https://x/webhook/creem", {
+      method: "POST",
+      headers: { "creem-signature": sig },
+      body: payload,
+    }),
+    { ...env, CREEM_PRODUCT_MULTI: REAL_ID }
+  );
+  out = await res.json();
+  check("configuring the id makes it work", res.status === 200, `got ${res.status}`);
+  check("a licence was sent", sent.length === before + 1);
+  check("issued at the configured tier",
+    JSON.parse(store.get("order:ord_cfg_1")).claims.tier === "multi",
+    JSON.parse(store.get("order:ord_cfg_1")).claims.tier);
+  check("the default fixture ids still resolve",
+    JSON.parse(store.get("order:ord_123")).claims.tier === "single");
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

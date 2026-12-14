@@ -25,7 +25,13 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* The header is sticky, so an anchor jump puts the target underneath it.
+     Every pricing CTA jumps to #trial, which is now a form -- landing with its
+     first line hidden is a conversion bug on the main path. */
+  scroll-padding-top: 5rem;
+}
 
 body {
   margin: 0;
@@ -724,3 +730,30 @@ header.site nav a { white-space: nowrap; }
 .queue-name { overflow-wrap: anywhere; }
 .queue-detail { color: var(--ink-soft); font-size: 0.8125rem; }
 .queue-err { color: var(--red); }
+
+/* ---------------------------------------------------------------- trial form */
+
+.trial-form { margin: 1.1rem 0 0; }
+.trial-form .field { margin: 0; }
+.trial-form .field-input { max-width: 24rem; }
+
+.trial-result {
+  margin: 1.15rem 0 0;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+.trial-result > :first-child { margin-top: 0; }
+.trial-result > :last-child { margin-bottom: 0; }
+.trial-result .field-input { max-width: none; }
+
+.trial-good {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.trial-bad {
+  border-color: color-mix(in srgb, var(--red) 30%, var(--line));
+  background: color-mix(in srgb, var(--red) 5%, var(--surface));
+}

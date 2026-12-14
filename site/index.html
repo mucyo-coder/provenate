@@ -231,21 +231,27 @@ marked input.png -&gt; output.png
 <section id="pricing">
   <div class="wrap">
     <h2>Pricing</h2>
-    <p class="narrow">Annual licence, per production deployment. A deployment is one
-      production environment &mdash; one cluster, one CI pipeline, or one host. Development,
-      staging and test environments are not counted and need no licence.</p>
+    <p class="narrow">Annual licence. Every paid tier includes both ways of marking:
+      <a href="/studio">Provenate Studio</a>, which runs in your browser with nothing to
+      install, and the command-line engine for builds and pipelines.</p>
+
+    <p class="narrow">A licence covers one <strong>deployment</strong> &mdash; one
+      production environment, meaning one cluster, one CI pipeline or one host &mdash;
+      or one <strong>person</strong> marking files in Studio. Development, staging and
+      test environments are not counted and need no licence.</p>
 
     <div class="tiers">
       <div class="tier">
         <p class="tier-name">Verifier</p>
         <p class="price">Free<span> &middot; forever</span></p>
         <ul>
-          <li>Verify, strip and inspect</li>
+          <li>Check any image, in your browser</li>
+          <li>Verify, strip and inspect from the CLI</li>
           <li>MIT licensed, source available</li>
           <li>Runs offline, uploads nothing</li>
           <li>Unlimited use, including commercial</li>
         </ul>
-        <a class="btn btn-ghost" href="#quickstart">Get started</a>
+        <a class="btn btn-ghost" href="/check">Check an image</a>
       </div>
 
       <div class="tier featured">
@@ -253,8 +259,9 @@ marked input.png -&gt; output.png
         <p class="tier-name">Single</p>
         <p class="price">$299<span> / year</span></p>
         <ul>
-          <li>1 production deployment</li>
-          <li>Durable marking engine</li>
+          <li>1 deployment, or 1 person in Studio</li>
+          <li><strong>Provenate Studio</strong> &mdash; mark in your browser</li>
+          <li>Command-line engine for builds</li>
           <li>Evidence log</li>
           <li>Updates for the licence term</li>
           <li>Email support</li>
@@ -266,7 +273,7 @@ marked input.png -&gt; output.png
         <p class="tier-name">Multi</p>
         <p class="price">$1,500<span> / year</span></p>
         <ul>
-          <li>5 production deployments</li>
+          <li>5 deployments, or 5 people in Studio</li>
           <li>Everything in Single</li>
           <li>Trust-list maintenance</li>
           <li>Two business day support</li>
@@ -279,7 +286,7 @@ marked input.png -&gt; output.png
         <p class="tier-name">Site</p>
         <p class="price">$12,000<span> / year</span></p>
         <ul>
-          <li>Unlimited deployments</li>
+          <li>Unlimited deployments and people</li>
           <li>Everything in Multi</li>
           <li>Named contact for audit questions</li>
           <li>Invoice and purchase order accepted</li>
@@ -293,11 +300,35 @@ marked input.png -&gt; output.png
       <a href="/refunds.html">refund policy</a> and <a href="/terms.html">licence terms</a>.</p>
 
     <div id="trial" class="note narrow u-mt-2xl">
-      <strong>14-day trial.</strong> A trial licence is issued to your email address
-      immediately, with no card and no call. It is the full engine; it stops working on day
-      fifteen. Request one at
-      <a href="mailto:hello@provenate.dev?subject=Trial%20licence">hello@provenate.dev</a>
-      or run <code>provenate-mark trial --email you@company.com</code>.
+      <strong>14-day trial.</strong> The full marking engine, issued to your address in
+      about a second. No card, no call, nothing to cancel &mdash; it stops working on day
+      fifteen by itself.
+
+      <form id="trial-form" class="trial-form" novalidate>
+        <label class="field">
+          <span class="field-label" for="trial-email">Your email address</span>
+          <input type="email" id="trial-email" class="field-input" required
+                 autocomplete="email" spellcheck="false"
+                 placeholder="you@company.com">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="trial-submit">
+            Email me a trial licence</button>
+        </div>
+      </form>
+
+      <div id="trial-result" class="trial-result" hidden aria-live="polite"></div>
+
+      <noscript>
+        <p class="trial-result trial-bad">The form above needs JavaScript. Email
+          <a href="mailto:hello@provenate.dev?subject=Trial%20licence">hello@provenate.dev</a>
+          and a trial key will be sent by hand, usually the same day.</p>
+      </noscript>
+
+      <p class="field-help">One trial per address. Your address is used to issue and
+        send the licence, and for nothing else &mdash; see the
+        <a href="/privacy.html">privacy notice</a>. Prefer the terminal?
+        <code>provenate-mark trial --email you@company.com</code> does the same thing.</p>
     </div>
   </div>
 </section>
@@ -564,5 +595,6 @@ marked input.png -&gt; output.png
 </script>
 
 <img src="/px?p=/" alt="" width="1" height="1" class="px">
+<script src="/trial.js" defer></script>
 </body>
 </html>

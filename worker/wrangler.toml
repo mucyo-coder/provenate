@@ -18,6 +18,15 @@ MAIL_FROM = "Provenate <licences@send.provenate.dev>"
 # Replies from customers go to the human inbox, never the sending subdomain.
 MAIL_REPLY_TO = "hello@provenate.dev"
 
+# Creem product ids, filled in once the products exist in the Creem dashboard.
+# They look like prod_3xK9vQmZ1aBcDeFg. Until these are set, a real
+# checkout.completed event is REFUSED with 400 and the customer gets no
+# licence -- deliberately, because issuing the wrong tier is worse. Set them,
+# then `npx wrangler deploy`. See CREEM-SETUP.md.
+# CREEM_PRODUCT_SINGLE = ""
+# CREEM_PRODUCT_MULTI  = ""
+# CREEM_PRODUCT_SITE   = ""
+
 # Analytics for the admin panel. Create it once with:
 #   npx wrangler d1 create provenate-analytics
 # then paste the id it prints here and apply the schema:

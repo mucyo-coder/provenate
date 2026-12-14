@@ -33,11 +33,30 @@ const TRIAL_DAYS = 14;
 const DAY = 86400;
 
 /** Map a Creem product id to a licence tier. Extend as tiers are added. */
-const PRODUCT_TIERS = {
+// Creem mints its own product ids (prod_3xK9...), so the mapping cannot be
+// known until the products exist. It is configuration, not code: set
+// CREEM_PRODUCT_SINGLE / _MULTI / _SITE in wrangler.toml once Creem is live
+// and the names below stay only as test fixtures. Editing this file on
+// approval day would mean a code change and a redeploy to take the first
+// payment, which is the wrong thing to be doing with a customer waiting.
+const DEFAULT_PRODUCT_TIERS = {
   prod_single: { tier: "single", days: 365 },
   prod_multi: { tier: "multi", days: 365 },
   prod_site: { tier: "site", days: 365 },
 };
+
+function productTiers(env) {
+  const map = { ...DEFAULT_PRODUCT_TIERS };
+  for (const [key, tier] of [
+    ["CREEM_PRODUCT_SINGLE", "single"],
+    ["CREEM_PRODUCT_MULTI", "multi"],
+    ["CREEM_PRODUCT_SITE", "site"],
+  ]) {
+    const id = (env?.[key] || "").trim();
+    if (id) map[id] = { tier, days: 365 };
+  }
+  return map;
+}
 
 // ---------------------------------------------------------------- utilities
 
@@ -409,8 +428,17 @@ async function handleCreemWebhook(request, env) {
 
   if (!validEmail(email)) return json({ error: "no usable customer email on the event" }, 400);
 
-  const plan = PRODUCT_TIERS[productId];
-  if (!plan) return json({ error: `unknown product ${productId}` }, 400);
+  const plan = productTiers(env)[productId];
+  if (!plan) {
+    // Name the id. The overwhelmingly likely cause is that a product was
+    // created in Creem and its id was never put in wrangler.toml, and that is
+    // not deducible from "unknown product".
+    console.error(`checkout.completed for unmapped product ${productId}`);
+    return json(
+      { error: `unknown product ${productId}`, hint: "set CREEM_PRODUCT_* in wrangler.toml" },
+      400
+    );
+  }
 
   // Idempotency turns on DELIVERY, not on having seen the order. A retry after
   // a mail-provider outage must still deliver: the customer has paid, and the
