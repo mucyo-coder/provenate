@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provenate Studio — mark images for Article 50 in your browser</title>
+<meta name="description" content="Mark AI-generated images with a durable, machine-readable Article 50 declaration without installing anything. Runs entirely in your browser: your images are never uploaded. Needs a licence key.">
+<link rel="canonical" href="https://provenate.dev/studio">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="Provenate Studio — mark images for Article 50, no terminal required">
+<meta property="og:description" content="Drop images in, get marked files out. The marking happens in your browser; nothing is uploaded.">
+<meta property="og:url" content="https://provenate.dev/studio">
+<meta property="og:site_name" content="Provenate">
+<meta property="og:image" content="https://provenate.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Provenate Studio — mark images for Article 50, no terminal required">
+<meta name="twitter:description" content="Runs in your browser. Your images are never uploaded. Needs a licence key.">
+<meta name="twitter:image" content="https://provenate.dev/og.png">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="/">Provenate</a>
+    <nav>
+      <a href="/check">Check an image</a>
+      <a href="/studio" aria-current="page">Studio</a>
+      <a href="/docs/">Docs</a>
+      <a href="/#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="check-head">
+  <div class="wrap narrow">
+    <h1>Studio</h1>
+    <p class="lede">Mark AI-generated images so the declaration survives a CDN &mdash;
+      without installing anything or opening a terminal.</p>
+    <p class="privacy-flag"><strong>Your images never leave this device.</strong>
+      The marking engine is compiled to WebAssembly and runs inside your browser.
+      Open your browser&rsquo;s Network tab and watch while you mark a file: the only
+      request is for the engine itself, and nothing goes out.</p>
+  </div>
+</section>
+
+<!-- Gate: shown until a licence validates. -->
+<section class="studio-gate" id="gate">
+  <div class="wrap narrow">
+    <div class="panel">
+      <h2 class="panel-h">Enter your licence key</h2>
+      <p>Paste the key from your purchase or trial email. It is checked on this
+        device against the signature it carries &mdash; no server is contacted, so
+        Studio keeps working if you go offline.</p>
+
+      <label class="field">
+        <span class="field-label" id="token-label">Licence key</span>
+        <textarea id="token" class="field-input mono-sm" rows="3" spellcheck="false"
+                  autocapitalize="off" autocorrect="off"
+                  aria-describedby="token-help"
+                  placeholder="eyJzdWIiOiJjdXN0_…"></textarea>
+      </label>
+      <p class="field-help" id="token-help">Two long strings separated by a dot.
+        Paste the whole thing.</p>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="unlock">Unlock Studio</button>
+        <a class="btn btn-ghost" href="/#trial">Get a 14-day trial key</a>
+      </div>
+
+      <p class="gate-error" id="gate-error" hidden role="alert"></p>
+    </div>
+
+    <div class="panel panel-quiet">
+      <h3 class="panel-h-sm">No licence key?</h3>
+      <p><a href="/check">Checking images is free and always will be.</a> Marking is
+        the paid half. See <a href="/#pricing">pricing</a>, or start a
+        <a href="/#trial">14-day trial</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Studio proper: revealed once a licence validates. -->
+<section class="studio-main" id="studio" hidden>
+  <div class="wrap narrow">
+
+    <div class="licence-bar" id="licence-bar"></div>
+
+    <div class="panel">
+      <h2 class="panel-h">Your signing identity</h2>
+      <p>Every file you mark is signed with a key that belongs to you. It identifies
+        your output as yours. It is generated here, it is stored in this browser, and
+        it is never sent anywhere &mdash; which also means nobody can recover it for
+        you.</p>
+      <div class="key-state" id="key-state"></div>
+      <div class="form-actions" id="key-actions"></div>
+      <p class="field-help">Already mark files with the command-line tool? Import that
+        same key so everything you publish carries one identity.</p>
+      <details class="det">
+        <summary>Import a key</summary>
+        <label class="field">
+          <span class="field-label">Base64 signing key (32 bytes)</span>
+          <input type="text" id="key-import" class="field-input mono-sm"
+                 spellcheck="false" autocapitalize="off" autocorrect="off"
+                 placeholder="CiXu…=">
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" id="key-import-go">Import</button>
+        </div>
+        <p class="gate-error" id="key-error" hidden role="alert"></p>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-h">What to declare</h2>
+
+      <label class="field">
+        <span class="field-label">Model or system that made these images</span>
+        <input type="text" id="model" class="field-input" placeholder="e.g. Stable Diffusion XL"
+               aria-describedby="model-help">
+      </label>
+      <p class="field-help" id="model-help">Recorded in the signed declaration.
+        Optional, but it is the first thing anyone auditing the file looks for.</p>
+
+      <label class="field">
+        <span class="field-label">Disclosure text</span>
+        <input type="text" id="disclosure" class="field-input"
+               value="Generated by an AI system">
+      </label>
+
+      <fieldset class="field">
+        <legend class="field-label">Output format</legend>
+        <label class="radio"><input type="radio" name="fmt" value="png" checked>
+          <span>PNG &mdash; lossless, larger files</span></label>
+        <label class="radio"><input type="radio" name="fmt" value="jpeg">
+          <span>JPEG &mdash; smaller, and the watermark still survives</span></label>
+      </fieldset>
+
+      <label class="field" id="quality-field" hidden>
+        <span class="field-label">JPEG quality <output id="quality-out">92</output></span>
+        <input type="range" id="quality" min="60" max="100" value="92" step="1"
+               class="field-range">
+      </label>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-h">Images</h2>
+
+      <div id="drop" class="dropzone" tabindex="0" role="button"
+           aria-describedby="drop-hint">
+        <svg class="dz-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+             stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <path d="M7 10l5-5 5 5"/><path d="M12 5v12"/>
+        </svg>
+        <p class="dz-main">Drop images here</p>
+        <p class="dz-sub" id="drop-hint">or <span class="dz-link">choose files</span>
+          &nbsp;&middot;&nbsp; PNG or JPEG &nbsp;&middot;&nbsp; at least 160&times;160 pixels
+          &nbsp;&middot;&nbsp; as many as you like</p>
+        <input type="file" id="file" accept="image/png,image/jpeg" multiple hidden>
+      </div>
+
+      <div id="busy" class="busy" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="busy-text">Marking&hellip;</span>
+      </div>
+
+      <div id="queue" class="queue" hidden aria-live="polite"></div>
+
+      <div class="form-actions" id="batch-actions" hidden>
+        <button type="button" class="btn btn-primary" id="download-all">
+          Download everything</button>
+        <button type="button" class="btn btn-ghost" id="clear">Clear</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="check-explainer">
+  <div class="wrap narrow">
+    <h2>What Studio produces</h2>
+    <p>Each image comes back with three things added. A <strong>signed manifest</strong>
+      in the metadata, which says it is AI-generated and who signed that claim. An
+      <strong>invisible watermark</strong> in the pixels, which is what survives
+      resizing, re-encoding and a CDN. And a <strong>perceptual fingerprint</strong>,
+      so a file can be recognised even after the watermark is damaged.</p>
+    <p>You also get a <code>provenate-receipt.json</code> in the download: one line
+      per image recording what was marked, when, with which watermark payload. The
+      command-line tool keeps a hash-chained evidence log for this; a browser has no
+      file to append to, so Studio hands you the record instead.</p>
+    <p>Check your own output with <a href="/check">the free checker</a>, or with
+      <code>provenate verify</code> &mdash; it is the same verifier either way.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="/check">Check an image</a></li>
+          <li><a href="/studio">Studio</a></li>
+          <li><a href="/docs/quickstart">Quickstart</a></li>
+          <li><a href="/docs/">Documentation</a></li>
+          <li><a href="/#pricing">Pricing</a></li>
+          <li><a href="/#limits">Limitations</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/terms.html">Licence terms</a></li>
+          <li><a href="/refunds.html">Refund policy</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="mailto:hello@provenate.dev">hello@provenate.dev</a></li>
+          <li><a href="https://github.com/mucyo-coder/provenate">Source on GitHub</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="legal">
+      <p class="u-m0-mb-xs">&copy; 2026 Provenate. The verifier is MIT licensed. The
+        marking engine is licensed commercially.</p>
+      <p class="u-m0">Provenate is a trading name of Moses MUCYO, 1 KN 78 St, Kigali,
+        Rwanda. Purchases are processed by our merchant of record, who is the seller of
+        record for the transaction.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="/studio/studio.js" defer></script>
+
+<img src="/px?p=/studio" alt="" width="1" height="1" class="px">
+</body>
+</html>

@@ -11,6 +11,11 @@
 </p>
 
 <p align="center">
+  Not a developer? <strong><a href="https://provenate.dev/studio">Provenate Studio</a></strong>
+  marks images in the browser too — same engine, no terminal.
+</p>
+
+<p align="center">
   <a href="#install">Install</a> •
   <a href="#the-problem">The problem</a> •
   <a href="https://provenate.dev/docs">Docs</a> •
@@ -153,6 +158,14 @@ A compliance tool that overstates itself is worse than none, so:
 ## Licence
 
 The verifier (`provenate`, `provenate-core`, `provenate-verify`, wrappers, action,
-MCP server) is **MIT** and is all of this repository. The marking engine
-(`provenate-engine`, `provenate-mark`) is not here at all; it is
+MCP server) is **MIT**, and is all of the source in this repository. The marking
+engine's source (`provenate-engine`, `provenate-mark`) is not here; it is
 **commercial** — see [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md).
+
+One compiled artifact is an exception: `site/studio/provenate-studio.wasm` is a
+WebAssembly build of the commercial engine, committed because [Provenate
+Studio](https://provenate.dev/studio) marks images inside the browser and
+therefore has to serve the engine to it. It is **not** MIT. See
+[site/studio/NOTICE.txt](site/studio/NOTICE.txt). Being downloadable is a
+consequence of client-side marking, not a licence to redistribute it or to run
+it without a key.

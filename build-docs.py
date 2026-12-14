@@ -52,6 +52,7 @@ PAGE = """<!DOCTYPE html>
     <a class="wordmark" href="{up}../">Provenate</a>
     <nav>
       <a href="{up}../check">Check an image</a>
+      <a href="{up}../studio">Studio</a>
       <a href="{docsroot}">Docs</a>
       <a href="{up}../#pricing">Pricing</a>
     </nav>
@@ -188,6 +189,7 @@ def main() -> None:
 STATIC_URLS = [
     ("", "1.0"),
     ("check", "0.9"),
+    ("studio", "0.9"),
     ("terms.html", "0.3"),
     ("refunds.html", "0.3"),
     ("privacy.html", "0.3"),

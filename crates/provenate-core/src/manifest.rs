@@ -21,7 +21,9 @@
 //! a compliance product, so the docs say this too.
 
 use crate::error::{Error, Result};
-use crate::time::{format_rfc3339, unix_now};
+use crate::time::format_rfc3339;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::time::unix_now;
 use base64::{engine::general_purpose::STANDARD as B64, Engine};
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
@@ -134,7 +136,12 @@ impl ManifestBuilder {
         }
     }
 
-    /// Assemble and sign a manifest for a specific image.
+    /// Assemble and sign a manifest for a specific image, stamped with the
+    /// host's clock.
+    ///
+    /// Not available on `wasm32-unknown-unknown`, which has no clock; use
+    /// [`Self::sign_at`] there. See [`crate::time::unix_now`].
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn sign(
         &self,
         key: &SigningKey,
@@ -144,10 +151,29 @@ impl ManifestBuilder {
         fingerprint: u64,
         watermark_id: &[u8; 16],
     ) -> Result<SignedManifest> {
+        self.sign_at(key, w, h, pixels, fingerprint, watermark_id, unix_now())
+    }
+
+    /// Assemble and sign a manifest for a specific image, at an explicit time.
+    ///
+    /// `created` is unix seconds. Taking it as an argument is what lets marking
+    /// run in a browser, where there is no clock to read: the caller passes the
+    /// one it already trusts.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sign_at(
+        &self,
+        key: &SigningKey,
+        w: u32,
+        h: u32,
+        pixels: &[u8],
+        fingerprint: u64,
+        watermark_id: &[u8; 16],
+        created: i64,
+    ) -> Result<SignedManifest> {
         let manifest = Manifest {
             schema: SCHEMA.to_string(),
             claim: self.claim.clone(),
-            created: format_rfc3339(unix_now()),
+            created: format_rfc3339(created),
             generator: self.generator.clone(),
             pixel_hash: pixel_hash(w, h, pixels),
             fingerprint: crate::fingerprint::to_hex(fingerprint),

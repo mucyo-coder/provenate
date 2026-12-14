@@ -3,8 +3,19 @@
 //! A date library would be a dependency carried into every downstream build for
 //! the sake of one format string, so the civil-date conversion is inlined here.
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// The wall clock, where there is one.
+///
+/// Absent on `wasm32-unknown-unknown`, which has no clock at all:
+/// `SystemTime::now()` compiles there and then panics at runtime. Gating the
+/// function rather than returning a fallback makes that a build error in any
+/// browser target, which is the outcome worth having — a manifest is a
+/// compliance record, and silently dating one 1970-01-01 is worse than failing
+/// to produce it. Callers that need to run in a browser take the time as an
+/// argument: see [`crate::manifest::ManifestBuilder::sign_at`].
+#[cfg(not(target_arch = "wasm32"))]
 pub fn unix_now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)

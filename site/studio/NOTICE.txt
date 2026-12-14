@@ -1,0 +1,13 @@
+provenate-studio.wasm is NOT covered by this repository's MIT licence.
+
+It is a compiled build of provenate-engine, the commercial marking engine, and
+is distributed under the Provenate Commercial Licence. See COMMERCIAL-LICENSE.md
+in the repository root.
+
+It is here because Provenate Studio marks images inside your browser and never
+uploads them, which requires the engine to be served to the browser. Being
+downloadable is not permission to redistribute it, to use it without a licence
+key, or to extract and reuse its code.
+
+Everything else in this repository, including the verifier, is MIT. The engine's
+source is not in this repository.

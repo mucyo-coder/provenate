@@ -27,15 +27,26 @@ cp "$BUILT" "$OUT"
 # binary cannot be checked by rebuilding and diffing. Record a hash of the
 # sources it was built from instead: that catches the failure that matters,
 # which is the verifier changing while the browser keeps the old logic.
-sources_hash() {
-  find crates/provenate-core/src crates/provenate-verify/src crates/provenate-wasm/src \
-       -type f -name '*.rs' -print0 \
-    | sort -z \
+# Hash the sources a committed .wasm was built from.
+#
+# Content only: shasum prints the filename alongside each digest, so hashing
+# its raw output would make the result depend on the path the caller used. The
+# Studio build runs from the engine repository and this check runs from here,
+# which would never agree. Sorting the bare digests makes it independent of
+# both path and traversal order. A rename with no content change does not move
+# the hash, which is correct -- it cannot change behaviour either.
+hash_sources() {
+  find "$@" -type f -name '*.rs' -print0 \
     | xargs -0 shasum -a 256 \
+    | awk '{print $1}' \
+    | sort \
     | shasum -a 256 \
     | awk '{print $1}'
 }
-sources_hash > "$OUT.sources.sha256"
+
+hash_sources crates/provenate-core/src \
+             crates/provenate-verify/src \
+             crates/provenate-wasm/src > "$OUT.sources.sha256"
 
 raw=$(wc -c < "$OUT" | tr -d ' ')
 gz=$(gzip -9 -c "$OUT" | wc -c | tr -d ' ')

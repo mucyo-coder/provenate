@@ -30,8 +30,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.x" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
       - run: pip install markdown
       - run: ./scripts/check-site.sh
+      # Studio hands a batch back as a hand-written ZIP. A subtly wrong one
+      # opens fine and yields corrupt images, so the customer would find out by
+      # publishing a broken file.
+      - run: node test/studio-zip.test.mjs
 
   worker:
     # The Worker is the only part of the business that touches money and

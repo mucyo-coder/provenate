@@ -304,6 +304,25 @@ footer.site .legal { border-top: 1px solid var(--line-soft); padding-top: 1.5rem
   header.site nav a.hide-sm { display: none; }
 }
 
+/* Adding Studio made the nav a fourth item, and on a narrow phone the row no
+   longer fits on one line -- "Pricing" was being clipped off the right edge.
+   Wrapping the header onto two lines holds at any width, which guessing at
+   font metrics does not. */
+@media (max-width: 29rem) {
+  header.site .wrap {
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    min-height: 0;
+    padding-top: 0.6rem;
+    padding-bottom: 0.6rem;
+  }
+  header.site nav {
+    width: 100%;
+    gap: 0.9rem;
+    font-size: 0.875rem;
+  }
+}
+
 /* ---------------------------------------------------------------- utilities */
 /* These exist so the page needs no inline style attributes, which a strict
    Content-Security-Policy blocks unless style-src is weakened with
@@ -592,3 +611,116 @@ header.site nav a { white-space: nowrap; }
 /* Analytics beacon. An image rather than a script, so it works with
    JavaScript disabled and needs no script-src relaxation anywhere. */
 .px { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ---------------------------------------------------------------- studio */
+
+.studio-gate, .studio-main { padding-top: 2.5rem; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.5rem 1.6rem;
+  margin: 0 0 1.25rem;
+}
+.panel-quiet { background: transparent; border-style: dashed; }
+.panel > :last-child { margin-bottom: 0; }
+
+.panel-h {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.6rem;
+}
+.panel-h-sm {
+  font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--ink-faint); font-weight: 600; margin: 0 0 0.5rem;
+}
+.panel p { margin: 0 0 0.9rem; }
+
+/* ---- form controls ---- */
+
+.field { display: block; margin: 1.1rem 0 0; border: 0; padding: 0; }
+.field-label {
+  display: block;
+  font-size: 0.875rem; font-weight: 600; color: var(--ink-soft);
+  margin: 0 0 0.35rem; padding: 0;
+}
+.field-input {
+  display: block; width: 100%;
+  font-family: inherit; font-size: 0.9375rem; color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.7rem;
+  resize: vertical;
+}
+.field-input:focus-visible { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 25%, transparent); outline-offset: 1px; }
+.field-input.mono-sm { font-family: var(--font-mono); }
+.field-range { display: block; width: 100%; max-width: 22rem; accent-color: var(--accent); }
+.field-help {
+  font-size: 0.8125rem; color: var(--ink-faint);
+  margin: 0.4rem 0 0; line-height: 1.5;
+}
+
+.radio { display: flex; align-items: baseline; gap: 0.55rem; margin: 0.4rem 0 0; font-size: 0.9375rem; }
+.radio input { accent-color: var(--accent); margin: 0; }
+
+.form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1.15rem 0 0; }
+.btn-sm { font-size: 0.8125rem; padding: 0.35rem 0.7rem; }
+
+.gate-error {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-left: 3px solid var(--red);
+  background: color-mix(in srgb, var(--red) 7%, var(--surface));
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+/* ---- licence bar ---- */
+
+.licence-bar {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  margin: 0 0 1.25rem;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+.licence-info { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; }
+.licence-meta { color: var(--ink-soft); }
+.licence-bar .btn { margin: 0; }
+
+/* ---- signing key ---- */
+
+.key-none { color: var(--ink-soft); font-style: italic; }
+.key-warn {
+  font-size: 0.875rem; line-height: 1.55;
+  padding: 0.7rem 0.85rem; margin: 0.9rem 0 0;
+  border-left: 3px solid var(--amber);
+  background: color-mix(in srgb, var(--amber) 7%, var(--surface));
+}
+.key-warn strong { color: var(--amber); }
+
+/* ---- batch queue ---- */
+
+.queue { margin: 1.25rem 0 0; }
+.queue-head {
+  font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--ink-faint); font-weight: 600; margin: 0 0 0.5rem;
+}
+.queue-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-soft); }
+.queue-item {
+  display: flex; flex-wrap: wrap; align-items: baseline;
+  justify-content: space-between; gap: 0.5rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.9rem;
+}
+.queue-item.is-ok  { border-left: 3px solid var(--accent); padding-left: 0.6rem; }
+.queue-item.is-bad { border-left: 3px solid var(--red); padding-left: 0.6rem; }
+.queue-name { overflow-wrap: anywhere; }
+.queue-detail { color: var(--ink-soft); font-size: 0.8125rem; }
+.queue-err { color: var(--red); }

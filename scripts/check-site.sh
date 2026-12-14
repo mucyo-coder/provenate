@@ -13,6 +13,23 @@ cd "$(dirname "$0")/.."
 
 status=0
 
+# Hash the sources a committed .wasm was built from.
+#
+# Content only: shasum prints the filename alongside each digest, so hashing
+# its raw output would make the result depend on the path the caller used. The
+# Studio build runs from the engine repository and this check runs from here,
+# which would never agree. Sorting the bare digests makes it independent of
+# both path and traversal order. A rename with no content change does not move
+# the hash, which is correct -- it cannot change behaviour either.
+hash_sources() {
+  find "$@" -type f -name '*.rs' -print0 \
+    | xargs -0 shasum -a 256 \
+    | awk '{print $1}' \
+    | sort \
+    | shasum -a 256 \
+    | awk '{print $1}'
+}
+
 echo "== finding codes: verifier vs docs =="
 emitted=$(grep -ohE '"(M|W)[0-9]{3}"' crates/provenate-verify/src/lib.rs \
           | tr -d '"' | sort -u)
@@ -50,13 +67,44 @@ if [ ! -f "$STAMP" ]; then
   echo "missing $STAMP. Run: ./scripts/build-wasm.sh"
   status=1
 else
-  current=$(find crates/provenate-core/src crates/provenate-verify/src crates/provenate-wasm/src \
-              -type f -name '*.rs' -print0 \
-            | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | awk '{print $1}')
+  current=$(hash_sources crates/provenate-core/src \
+                         crates/provenate-verify/src \
+                         crates/provenate-wasm/src)
   if [ "$current" != "$(cat "$STAMP")" ]; then
     echo "site/check/provenate.wasm was built from older sources."
     echo "The page would verify with stale logic while the CLI has moved on."
     echo "Run: ./scripts/build-wasm.sh"
+    status=1
+  else
+    echo "ok: ${current:0:16}… matches the committed build"
+  fi
+fi
+
+echo
+echo "== Studio engine is built from the current sources =="
+# The engine's sources live in the private repository, so this gate can only
+# run where that is checked out. In public CI it is absent and the check is
+# skipped rather than failed -- a contributor without the commercial repo must
+# still be able to run this script.
+ENGINE="${PROVENATE_ENGINE:-../provenate-engine}"
+STUDIO_STAMP=site/studio/provenate-studio.wasm.sources.sha256
+if [ ! -f site/studio/provenate-studio.wasm ]; then
+  echo "missing site/studio/provenate-studio.wasm."
+  echo "Run: (cd $ENGINE && ./scripts/build-studio-wasm.sh)"
+  status=1
+elif [ ! -f "$STUDIO_STAMP" ]; then
+  echo "missing $STUDIO_STAMP."
+  echo "Run: (cd $ENGINE && ./scripts/build-studio-wasm.sh)"
+  status=1
+elif [ ! -d "$ENGINE/src" ]; then
+  echo "skipped: the engine repository is not checked out at $ENGINE"
+else
+  current=$(hash_sources "$ENGINE/src" "$ENGINE/crates/studio-wasm/src" \
+                         crates/provenate-core/src crates/provenate-license/src)
+  if [ "$current" != "$(cat "$STUDIO_STAMP")" ]; then
+    echo "site/studio/provenate-studio.wasm was built from older sources."
+    echo "Studio would mark with stale logic while the CLI has moved on."
+    echo "Run: (cd $ENGINE && ./scripts/build-studio-wasm.sh)"
     status=1
   else
     echo "ok: ${current:0:16}… matches the committed build"
