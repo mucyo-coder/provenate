@@ -139,7 +139,7 @@ def absolutise(body_html: str, slug: str) -> str:
     return re.sub(r'href=(["\'])(.*?)\1', fix, body_html)
 
 
-def render(path: pathlib.Path) -> None:
+def render(path: pathlib.Path, canonical_slug: str | None = None):
     md_text = path.read_text()
     slug = slug_of(path)
     depth = slug.count("/") if slug else 0
@@ -158,7 +158,13 @@ def render(path: pathlib.Path) -> None:
     if m:
         title = re.sub(r"<[^>]+>", "", m.group(1)).strip()
 
-    canonical = f"{SITE}/docs/" + (slug if slug else "")
+    # The canonical must be the URL the page is actually served at. Two ways
+    # that went wrong: the docs index claimed "/docs/", which 308-redirects to
+    # /docs, and the errors index claimed "/docs/errors/_index" -- the name of
+    # the temporary source file, a URL that 404s. A canonical pointing at a
+    # 404 tells a search engine the real page does not exist.
+    canonical = f"{SITE}/docs/" + (canonical_slug if canonical_slug is not None else slug)
+    canonical = canonical.rstrip("/") if canonical != f"{SITE}/docs/" else f"{SITE}/docs"
     # No trailing slash: trailingSlash is false, so "/docs/errors/" would
     # 308-redirect on every click. ("" gives "/docs", which is correct.)
     navlinks = "\n".join(
@@ -209,7 +215,7 @@ def main() -> None:
         "# Error codes\n\nEvery finding the verifier can report, one page each.\n\n"
         "<table><tr><th>Code</th><th>Meaning</th></tr>\n" + "\n".join(rows) + "\n</table>\n"
     )
-    rendered = render(idx)
+    rendered = render(idx, canonical_slug="errors")
     rendered.rename(OUT / "errors" / "index.html")
     idx.unlink()
 
