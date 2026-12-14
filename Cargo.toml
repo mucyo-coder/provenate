@@ -5,6 +5,7 @@ members = [
     "crates/provenate-license",
     "crates/provenate-verify",
     "crates/provenate-cli",
+    "crates/provenate-wasm",
 ]
 
 [workspace.package]
@@ -20,8 +21,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
 base64 = "0.22"
-ed25519-dalek = { version = "2", features = ["rand_core"] }
-rand_core = { version = "0.6", features = ["getrandom"] }
+ed25519-dalek = { version = "2", default-features = false, features = ["std", "zeroize"] }
 clap = { version = "4", features = ["derive", "env"] }
 anyhow = "1"
 thiserror = "2"
@@ -31,3 +31,10 @@ opt-level = 3
 lto = true
 strip = true
 panic = "abort"
+
+# The browser build is shipped over the wire, so size matters more than the last
+# few percent of speed. Kept separate so the native CLI is unaffected.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+codegen-units = 1

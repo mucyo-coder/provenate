@@ -1,0 +1,18 @@
+[package]
+name = "provenate-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+repository.workspace = true
+license = "MIT"
+description = "WebAssembly build of the Provenate verifier, for checking files in the browser."
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+provenate-verify = { path = "../provenate-verify" }
+provenate-core = { path = "../provenate-core" }
+serde_json = { workspace = true }

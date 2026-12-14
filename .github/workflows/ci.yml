@@ -19,6 +19,20 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --all
 
+  site:
+    # The docs HTML and sitemap are committed so the deploy needs no build step,
+    # which means a stale commit silently ships stale pages. This job also
+    # catches a finding code the verifier emits without a docs page behind it:
+    # the binary prints the code and links the page, so the gap is a 404 we
+    # hand the customer ourselves.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.x" }
+      - run: pip install markdown
+      - run: ./scripts/check-site.sh
+
   guard-release-key:
     # The development licence key must never reach a tagged release. This job is
     # the mechanical check behind that promise.

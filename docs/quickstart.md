@@ -2,9 +2,18 @@
 
 ## Check a file — free, no account
 
+Easiest, and nothing to install: drop the file on
+<https://provenate.dev/check>. It runs the verifier in your browser, so the
+file never leaves your machine.
+
+From a terminal:
+
 ```bash
 npx provenate verify image.png
 ```
+
+Both produce the same verdict from the same code — the browser build is the
+verifier compiled to WebAssembly, not a reimplementation.
 
 If you see `FRAGILE`, your marking lives only in metadata and will not survive a
 CDN. See [why that matters](why-metadata-is-not-enough.md).

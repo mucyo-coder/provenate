@@ -6,10 +6,15 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://provenate.dev/check">Check an image in your browser</a></strong>
+  — no install, nothing uploaded
+</p>
+
+<p align="center">
   <a href="#install">Install</a> •
   <a href="#the-problem">The problem</a> •
   <a href="https://provenate.dev/docs">Docs</a> •
-  <a href="https://provenate.dev/pricing">Pricing</a>
+  <a href="https://provenate.dev/#pricing">Pricing</a>
 </p>
 
 ---
@@ -114,8 +119,8 @@ provenate strip output.png -o cdn-simulated.png   # what a CDN does to your file
 provenate verify cdn-simulated.png                # DURABLE
 ```
 
-**14-day trial, then it stops.** [Start one](https://provenate.dev/trial) ·
-[Pricing](https://provenate.dev/pricing)
+**14-day trial, then it stops.** [Start one](https://provenate.dev/#trial) ·
+[Pricing](https://provenate.dev/#pricing)
 
 ## Evidence for the regulator
 

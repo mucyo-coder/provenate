@@ -51,7 +51,7 @@ PAGE = """<!DOCTYPE html>
   <div class="wrap">
     <a class="wordmark" href="{up}../">Provenate</a>
     <nav>
-      <a href="{up}../#problem" class="hide-sm">Why</a>
+      <a href="{up}../check">Check an image</a>
       <a href="{docsroot}">Docs</a>
       <a href="{up}../#pricing">Pricing</a>
     </nav>
@@ -181,5 +181,49 @@ def main() -> None:
     print(f"rendered {len(pages) + 1} pages into site/docs/")
 
 
+# Static pages outside docs/, with the priority each should carry. Everything
+# under docs/ is discovered from disk so a new page cannot be forgotten.
+STATIC_URLS = [
+    ("", "1.0"),
+    ("check", "0.9"),
+    ("terms.html", "0.3"),
+    ("refunds.html", "0.3"),
+    ("privacy.html", "0.3"),
+]
+
+# Docs pages worth ranking above the default.
+DOC_PRIORITY = {
+    "docs/": "0.9",
+    "docs/why-metadata-is-not-enough": "0.9",
+    "docs/quickstart": "0.8",
+    "docs/pricing": "0.8",
+}
+
+
+def write_sitemap() -> None:
+    """Regenerate sitemap.xml from the files that exist."""
+    urls = [(f"https://provenate.dev/{path}", pri) for path, pri in STATIC_URLS]
+
+    paths = []
+    for html in sorted(OUT.rglob("*.html")):
+        rel = html.relative_to(OUT.parent).as_posix()      # docs/foo.html
+        rel = rel[: -len("index.html")] if rel.endswith("index.html") else rel[: -len(".html")]
+        paths.append(rel)
+
+    for rel in sorted(paths):
+        urls.append((f"https://provenate.dev/{rel}", DOC_PRIORITY.get(rel, "0.5")))
+
+    body = "\n".join(
+        f"  <url><loc>{loc}</loc><priority>{pri}</priority></url>" for loc, pri in urls
+    )
+    (OUT.parent / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{body}\n</urlset>\n"
+    )
+    print(f"wrote sitemap.xml with {len(urls)} urls")
+
+
 if __name__ == "__main__":
     main()
+    write_sitemap()
