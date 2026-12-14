@@ -90,3 +90,88 @@ curl -X POST localhost:8787/trial -H 'content-type: application/json' \
 ```
 
 With no `RESEND_API_KEY` set, the licence is logged rather than emailed.
+
+---
+
+## The admin panel
+
+`https://provenate.dev/admin` — who holds a licence, what sold, who visited.
+
+Vercel proxies `/admin` and `/px` to this Worker, so the admin is same-origin
+with the site and its session cookie is a first-party cookie. The panel is
+served by the Worker rather than by Vercel so that an unauthenticated request
+gets a `401` instead of an HTML shell that then asks for data.
+
+### Setting it up
+
+The database and its schema are already created. What remains is the password,
+and it is deliberately the one step that cannot be done for you.
+
+**1. Hash your password locally.** The password itself never leaves your
+machine; only a hash does, and a hash cannot be reversed.
+
+```sh
+node worker/scripts/hash-password.mjs
+```
+
+It prompts twice without echoing and prints one `pbkdf2$...` line.
+
+**2. Set the three secrets.** Each takes the NAME on the command line and the
+value at the prompt:
+
+```sh
+cd worker
+npx wrangler secret put ADMIN_USER             # e.g. MosesCoder
+npx wrangler secret put ADMIN_PASSWORD_HASH    # the pbkdf2$... line
+npx wrangler secret put ADMIN_SESSION_SECRET   # openssl rand -base64 32
+```
+
+`ADMIN_SESSION_SECRET` signs session cookies and salts the daily visitor hash.
+Changing it signs everyone out and resets visitor counting for that day; it
+does not lose any stored data.
+
+**Until all three are set the admin refuses every request with a 503.** There
+is no default password and no fallback, because a fallback is a way in.
+
+### What protects it
+
+| | |
+|---|---|
+| Password storage | PBKDF2-HMAC-SHA256, 600,000 iterations, 16-byte random salt. The hash is checked even when the username is wrong, so both failures take the same time and neither can be told apart by timing. |
+| Sessions | HMAC-SHA256 signed, `HttpOnly`, `Secure`, `SameSite=Strict`, 12 hours. The signature is verified before the payload is parsed. |
+| Guessing | 8 attempts per IP per 15 minutes. The lockout applies to the correct password too, so an attacker cannot use success to probe. |
+| Exposure | `noindex`, `no-store`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and its own CSP. |
+| Tokens | Licence tokens are never rendered and never appear in the JSON export. The dashboard needs to know a licence exists, not how to use it. |
+
+If you forget the password, run `hash-password.mjs` again and overwrite
+`ADMIN_PASSWORD_HASH`. There is nothing to recover because nothing recoverable
+is stored.
+
+### What it deliberately will not tell you
+
+There is no "licences currently in use". The engine validates offline against a
+key compiled into the binary and never calls home. That is what lets an
+air-gapped or regulated customer buy it, and it is a large part of what the top
+tier is sold on. Adding usage telemetry would trade a selling point for a
+chart.
+
+What can be known honestly is what this Worker already sees: trials issued,
+orders paid, licences minted, and whether the email was delivered.
+
+### Visit counting
+
+A one-pixel image on each page, served from `/px`. No cookie, no JavaScript, no
+third party — it works with scripts disabled and needs no change to the site's
+strict CSP.
+
+Recorded: the path without its query string, the referring hostname only,
+a two-letter country, a coarse device type, and a visitor hash. The hash is
+HMAC(IP + user agent, a salt that changes daily), so visits can be counted
+within a day and the same person cannot be recognised the next. **No IP address
+is ever stored.** Nothing retained identifies anyone, which is why there is no
+consent banner.
+
+A daily cron deletes visit records older than 24 months and sign-in records
+older than 90 days, which is the retention the privacy policy states. The test
+suite asserts the cutoff matches the published figure, because a policy the
+code does not honour is worse than no policy.

@@ -85,6 +85,7 @@ PAGE = """<!DOCTYPE html>
   </div>
 </footer>
 
+<img src="{up}../px?p=/docs/{slug}" alt="" width="1" height="1" class="px">
 </body>
 </html>
 """
@@ -144,6 +145,7 @@ def render(path: pathlib.Path) -> None:
             navlinks=navlinks,
             # Not indented: whitespace inside <pre> is significant content.
             body=body_html,
+            slug=slug,
         )
     )
     return out

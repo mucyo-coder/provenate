@@ -54,14 +54,36 @@ and no call home. We never see the images you mark or the metadata you put in th
         the order reference, tier and email address</td>
     <td>Not held by us</td>
   </tr>
+  <tr>
+    <td>Page visits: the page address, the site you arrived from, your country, and
+        whether you are on a phone, tablet or computer</td>
+    <td>To know which pages are read and where readers come from, so we can decide what
+        to write next</td>
+    <td>24 months, then deleted automatically</td>
+  </tr>
 </table>
-<p>This website is static. It sets no cookies, loads no third-party scripts, embeds no
-fonts, and runs no analytics.</p>
+
+<h2>How we count visits</h2>
+<p>We count visits ourselves, with a one-pixel image. There is no third-party analytics
+service, no cookie, and no JavaScript involved &mdash; it works with scripts disabled.</p>
+<p>We record the page address <em>without its query string</em>, the hostname of the site
+you arrived from (<code>news.ycombinator.com</code>, never the full link or any search
+terms), your two-letter country, and a coarse device type.</p>
+<p><strong>We do not store your IP address.</strong> To count one person visiting three
+pages as one visitor rather than three, we combine your IP address and browser with a
+secret that we change every day, and keep only the irreversible result. It cannot be turned
+back into your address, and because the secret changes daily the same person cannot be
+recognised tomorrow. Nothing we keep identifies you, so there is nothing here to consent
+to and no banner to dismiss.</p>
+<p>This website sets no cookies for visitors, loads no third-party scripts, and embeds no
+third-party fonts. A session cookie exists on <code>/admin</code>, which only the site
+owner can sign in to.</p>
 
 <h2>Who processes it</h2>
 <ul>
-  <li><strong>Cloudflare</strong> &mdash; hosts this site and the licence-issuing function,
-      and stores the licence records described above.</li>
+  <li><strong>Vercel</strong> &mdash; hosts this website and serves its pages.</li>
+  <li><strong>Cloudflare</strong> &mdash; runs the licence-issuing function, stores the
+      licence records described above, and stores the visit counts.</li>
   <li><strong>Resend</strong> &mdash; delivers the email containing your licence key, and so
       processes your email address.</li>
   <li><strong>Creem</strong> &mdash; our merchant of record, who is the seller of record for
@@ -74,6 +96,11 @@ processors above.</p>
 <p>Where the GDPR applies, we process your email address to perform the contract you entered
 into when you requested a trial or bought a licence, and we keep order records to comply
 with a legal obligation to retain accounting data.</p>
+<p>The visit counts described above are not personal data: they contain no identifier that
+can be traced to a person, by us or by anyone else. If you consider them to be personal
+data in your case, our basis is our legitimate interest in knowing which pages of our own
+site are read, which is assessed as a minimal intrusion precisely because the data cannot
+be linked to you.</p>
 
 <h2>Your rights</h2>
 <p>You can ask us for a copy of what we hold about you, for it to be corrected, or for it to
@@ -105,5 +132,7 @@ transfers.</p>
     </div>
   </div>
 </footer>
+
+<img src="/px?p=/privacy" alt="" width="1" height="1" class="px">
 </body>
 </html>

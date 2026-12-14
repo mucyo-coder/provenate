@@ -18,7 +18,27 @@ MAIL_FROM = "Provenate <licences@send.provenate.dev>"
 # Replies from customers go to the human inbox, never the sending subdomain.
 MAIL_REPLY_TO = "hello@provenate.dev"
 
+# Analytics for the admin panel. Create it once with:
+#   npx wrangler d1 create provenate-analytics
+# then paste the id it prints here and apply the schema:
+#   npx wrangler d1 execute provenate-analytics --remote --file=schema.sql
+# Without this binding the Worker still runs; the admin simply reports no
+# traffic rather than failing.
+[[d1_databases]]
+binding = "ANALYTICS"
+database_name = "provenate-analytics"
+database_id = "44737717-4518-40f2-b9ac-3bf42c71d588"
+
 # Secrets, set with `wrangler secret put <NAME>`:
 #   SIGNING_KEY_PKCS8
 #   CREEM_WEBHOOK_SECRET
 #   RESEND_API_KEY
+#   ADMIN_USER
+#   ADMIN_PASSWORD_HASH     from worker/scripts/hash-password.mjs
+#   ADMIN_SESSION_SECRET    openssl rand -base64 32
+
+# Daily retention sweep. The privacy policy states visit records are deleted
+# after 24 months; this is what performs that deletion. Cron triggers are
+# included in the Workers free tier.
+[triggers]
+crons = ["17 4 * * *"]

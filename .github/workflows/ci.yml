@@ -33,6 +33,17 @@ jobs:
       - run: pip install markdown
       - run: ./scripts/check-site.sh
 
+  worker:
+    # The Worker is the only part of the business that touches money and
+    # customer data, and none of its tests were running here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node worker/test/webhook.test.mjs
+      - run: node worker/test/admin.test.mjs
+
   guard-release-key:
     # The development licence key must never reach a tagged release. This job is
     # the mechanical check behind that promise.

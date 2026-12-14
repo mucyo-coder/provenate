@@ -588,3 +588,7 @@ header.site nav a { white-space: nowrap; }
 @media (max-width: 480px) {
   header.site nav { gap: 0.7rem; font-size: 0.875rem; }
 }
+
+/* Analytics beacon. An image rather than a script, so it works with
+   JavaScript disabled and needs no script-src relaxation anywhere. */
+.px { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

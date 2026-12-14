@@ -10,9 +10,15 @@
  *   POST /trial            email -> 14-day licence, emailed
  *   POST /webhook/creem    paid checkout -> paid licence, emailed
  *   GET  /health
+ *   GET  /px               1x1 analytics beacon, no cookie, no JavaScript
+ *   ANY  /admin[/...]      password-protected dashboard (see admin.js)
  *
  * Secrets (wrangler secret put <NAME>)
- *   SIGNING_KEY_PKCS8   base64 PKCS#8 Ed25519 private key
+ *   SIGNING_KEY_PKCS8     base64 PKCS#8 Ed25519 private key
+ *   ADMIN_USER            admin login name
+ *   ADMIN_PASSWORD_HASH   from worker/scripts/hash-password.mjs, never plaintext
+ *   ADMIN_SESSION_SECRET  random string; signs session cookies and salts
+ *                         the daily visitor hash
  *
  * Vars (optional, wrangler.toml)
  *   MAIL_FROM           default "Provenate <licences@send.provenate.dev>"
@@ -20,6 +26,8 @@
  *   CREEM_WEBHOOK_SECRET
  *   RESEND_API_KEY
  */
+
+import { handleAdmin, handlePixel, pruneAnalytics } from "./admin.js";
 
 const TRIAL_DAYS = 14;
 const DAY = 86400;
@@ -466,16 +474,37 @@ async function handleCreemWebhook(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  /** Cron: enforce the retention period the privacy policy states. */
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      pruneAnalytics(env)
+        .then(({ deleted }) => console.log(`pruned ${deleted} expired visit records`))
+        .catch((err) => console.error("prune failed", err)),
+    );
+  },
+
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === "/health") {
       return json({ ok: true, service: "provenate-licences" });
     }
-    if (request.method !== "POST") {
-      return json({ error: "method not allowed" }, 405);
-    }
+
     try {
+      // The analytics beacon: a 1x1 GIF, so a page needs no JavaScript to be
+      // counted and the site's strict CSP needs no script-src relaxation.
+      if (url.pathname === "/px") return await handlePixel(request, env, ctx);
+
+      // The admin handles its own methods and its own authentication. It must
+      // be reachable by GET, so it sits above the POST-only gate below.
+      if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
+        return await handleAdmin(request, env, ctx);
+      }
+
+      if (request.method !== "POST") {
+        return json({ error: "method not allowed" }, 405);
+      }
+
       if (url.pathname === "/trial") return await handleTrial(request, env);
       if (url.pathname === "/webhook/creem") return await handleCreemWebhook(request, env);
     } catch (err) {

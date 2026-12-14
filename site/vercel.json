@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/((?!check).*)",
+      "source": "/((?!check|admin|px).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -78,5 +78,19 @@
     }
   ],
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "https://provenate-licences.provenate.workers.dev/admin"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://provenate-licences.provenate.workers.dev/admin/:path*"
+    },
+    {
+      "source": "/px",
+      "destination": "https://provenate-licences.provenate.workers.dev/px"
+    }
+  ]
 }
