@@ -54,20 +54,52 @@ async function hmac(secret, data) {
   return new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)));
 }
 
-/** Verify a password against `pbkdf2$<iterations>$<salt b64>$<digest b64>`. */
+/* Workers refuses more than 100,000 PBKDF2 iterations in a single call, which
+ * is below the 600,000 OWASP asks for. The work factor is restored by feeding
+ * each pass's output in as the next pass's input: six chained passes of
+ * 100,000 cost an attacker the same 600,000 as one uncapped call would.
+ *
+ * The stored format carries both numbers, so a hash made under one setting
+ * still verifies after the setting changes:
+ *   pbkdf2$<iterations>$<rounds>$<salt b64>$<digest b64>
+ */
+const MIN_TOTAL_ITERATIONS = 100_000;
+
+/* Workers throws NotSupportedError above this, and a throw inside the login
+ * handler is a 500 rather than a refusal. Checked before the call so a hash
+ * stored with a larger value is rejected cleanly instead of breaking login. */
+const MAX_ITERATIONS_PER_CALL = 100_000;
+
+async function deriveChained(passwordBytes, salt, iterations, rounds) {
+  let input = passwordBytes;
+  for (let i = 0; i < rounds; i++) {
+    const key = await crypto.subtle.importKey(
+      'raw', input, 'PBKDF2', false, ['deriveBits'],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256,
+    );
+    input = new Uint8Array(bits);
+  }
+  return input;
+}
+
 async function checkPassword(password, stored) {
   const parts = String(stored || '').split('$');
-  if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false;
-  const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations < 100_000) return false;
+  if (parts.length !== 5 || parts[0] !== 'pbkdf2') return false;
 
-  const key = await crypto.subtle.importKey(
-    'raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'],
+  const iterations = Number(parts[1]);
+  const rounds = Number(parts[2]);
+  if (!Number.isInteger(iterations) || !Number.isInteger(rounds)) return false;
+  if (iterations < 1 || rounds < 1 || rounds > 20) return false;
+  if (iterations > MAX_ITERATIONS_PER_CALL) return false;
+  // Refuse a hash that was made too cheaply to be worth checking.
+  if (iterations * rounds < MIN_TOTAL_ITERATIONS) return false;
+
+  const digest = await deriveChained(
+    enc.encode(password), b64d(parts[3]), iterations, rounds,
   );
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: b64d(parts[2]), iterations }, key, 256,
-  );
-  return equalBytes(new Uint8Array(bits), b64d(parts[3]));
+  return equalBytes(digest, b64d(parts[4]));
 }
 
 // ----------------------------------------------------------------- sessions

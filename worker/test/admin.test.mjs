@@ -12,17 +12,29 @@ const b64 = (u8) => Buffer.from(u8).toString("base64");
 
 // ---------------------------------------------------------------- fixtures
 
-const ITERATIONS = 600_000;
+// Cloudflare Workers rejects a single PBKDF2 call above 100,000 iterations.
+// Node has no such cap, which is exactly why the original 600,000 passed every
+// local test and then threw on the first real login. These are the numbers
+// that actually run in production, so the suite exercises the real thing.
+const ITERATIONS = 100_000;
+const ROUNDS = 6;
+
+async function derive(password, salt) {
+  let input = enc.encode(password);
+  for (let i = 0; i < ROUNDS; i++) {
+    const key = await crypto.subtle.importKey("raw", input, "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256,
+    );
+    input = new Uint8Array(bits);
+  }
+  return input;
+}
 
 async function makeHash(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey(
-    "raw", enc.encode(password), "PBKDF2", false, ["deriveBits"],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256,
-  );
-  return `pbkdf2$${ITERATIONS}$${b64(salt)}$${b64(new Uint8Array(bits))}`;
+  const digest = await derive(password, salt);
+  return `pbkdf2$${ITERATIONS}$${ROUNDS}$${b64(salt)}$${b64(digest)}`;
 }
 
 const PASSWORD = "correct horse battery staple";
@@ -200,11 +212,52 @@ console.log("\nrefusing to run unconfigured");
 }
 
 {
-  const weak = { ...env, ADMIN_PASSWORD_HASH: `pbkdf2$1$${b64(new Uint8Array(16))}$${b64(new Uint8Array(32))}` };
+  const zeroSalt = b64(new Uint8Array(16));
+  const zeroDigest = b64(new Uint8Array(32));
+  const weak = {
+    ...env,
+    ADMIN_PASSWORD_HASH: `pbkdf2$1$1$${zeroSalt}$${zeroDigest}`,
+  };
   const res = await worker.fetch(
     req("/admin/login", { method: "POST", body: form("MosesCoder", PASSWORD) }), weak, ctx,
   );
-  check("a hash with too few iterations is rejected outright", res.status === 401);
+  check("a hash with too little total work is rejected outright", res.status === 401);
+}
+
+{
+  // The cap that broke production: no single PBKDF2 call may exceed 100,000
+  // iterations on Workers. A hash demanding more would throw at login time,
+  // which is a 500 rather than a refusal, so it is refused up front instead.
+  const overCap = {
+    ...env,
+    ADMIN_PASSWORD_HASH: `pbkdf2$600000$1$${b64(new Uint8Array(16))}$${b64(new Uint8Array(32))}`,
+  };
+  const res = await worker.fetch(
+    req("/admin/login", { method: "POST", body: form("MosesCoder", PASSWORD) }), overCap, ctx,
+  );
+  check("a hash above the platform's per-call iteration cap is refused, not crashed on",
+    res.status === 401, `got ${res.status}`);
+}
+
+{
+  // Chaining is what restores the work factor, so prove the rounds are really
+  // applied: a digest made with one round must not verify against six.
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const oneRound = await (async () => {
+    const key = await crypto.subtle.importKey("raw", enc.encode(PASSWORD), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERATIONS }, key, 256,
+    );
+    return new Uint8Array(bits);
+  })();
+  const mismatched = {
+    ...env,
+    ADMIN_PASSWORD_HASH: `pbkdf2$${ITERATIONS}$6$${b64(salt)}$${b64(oneRound)}`,
+  };
+  const res = await worker.fetch(
+    req("/admin/login", { method: "POST", body: form("MosesCoder", PASSWORD) }), mismatched, ctx,
+  );
+  check("the round count genuinely changes the digest", res.status === 401);
 }
 
 console.log("\nrate limiting");

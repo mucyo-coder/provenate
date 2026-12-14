@@ -12,26 +12,34 @@
  */
 import { webcrypto as crypto } from 'node:crypto';
 
-/* 600,000 iterations is OWASP's current floor for PBKDF2-HMAC-SHA256. About a
- * quarter-second per attempt: nothing for one person logging in, a wall for
- * anyone grinding guesses against a stolen hash. */
-const ITERATIONS = 600_000;
+/* Cloudflare Workers refuses more than 100,000 PBKDF2 iterations in a single
+ * call, which is well under the 600,000 OWASP asks for. The work factor is
+ * reached by chaining passes instead: each pass's output becomes the next
+ * pass's input, so six passes of 100,000 cost an attacker the same as one
+ * uncapped call of 600,000.
+ *
+ * Both numbers go into the stored string, so a hash made today still verifies
+ * if these settings change later:
+ *   pbkdf2$<iterations>$<rounds>$<salt>$<digest>
+ */
+const ITERATIONS = 100_000;
+const ROUNDS = 6;
 const MIN_LENGTH = 12;
 
 async function derive(password, salt) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS },
-    key,
-    256,
-  );
-  return new Uint8Array(bits);
+  let input = new TextEncoder().encode(password);
+  for (let i = 0; i < ROUNDS; i++) {
+    const key = await crypto.subtle.importKey(
+      'raw', input, 'PBKDF2', false, ['deriveBits'],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITERATIONS },
+      key,
+      256,
+    );
+    input = new Uint8Array(bits);
+  }
+  return input;
 }
 
 const b64 = (u8) => Buffer.from(u8).toString('base64');
@@ -92,7 +100,7 @@ process.stdout.write(
     '',
     '  cd worker && npx wrangler secret put ADMIN_PASSWORD_HASH',
     '',
-    `pbkdf2$${ITERATIONS}$${b64(salt)}$${b64(digest)}`,
+    `pbkdf2$${ITERATIONS}$${ROUNDS}$${b64(salt)}$${b64(digest)}`,
     '',
   ].join('\n') + '\n',
 );
