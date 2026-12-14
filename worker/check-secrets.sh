@@ -12,7 +12,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-EXPECTED=(SIGNING_KEY_PKCS8 RESEND_API_KEY CREEM_WEBHOOK_SECRET)
+EXPECTED=(SIGNING_KEY_PKCS8 RESEND_API_KEY CREEM_WEBHOOK_SECRET
+          ADMIN_USER ADMIN_PASSWORD_HASH ADMIN_SESSION_SECRET)
 
 raw=$(npx --yes wrangler secret list 2>/dev/null)
 names=$(printf '%s' "$raw" | sed -n 's/.*"name": *"\([^"]*\)".*/\1/p')
@@ -41,6 +42,11 @@ for want in "${EXPECTED[@]}"; do
     echo "ok      $want"
   elif [ "$want" = "CREEM_WEBHOOK_SECRET" ]; then
     echo "absent  $want (expected until Creem is approved)"
+  elif [ "$want" = "ADMIN_PASSWORD_HASH" ]; then
+    # Not a runtime failure: the admin refuses every request until this is set,
+    # which is the correct behaviour, not a broken one.
+    echo "absent  $want — /admin stays closed until you run:"
+    echo "        node worker/scripts/hash-password.mjs"
   else
     echo "MISSING $want — the Worker will fail at runtime"
     status=1
