@@ -23,15 +23,29 @@ SKIP = ("/px", "/admin")
 
 
 def curl(url, head=False):
-    """Return (status, body, content_type)."""
-    cmd = ["curl", "-s", "-m", "25", "-w", "\n__S__%{http_code}__T__%{content_type}"]
+    """Return (status, body, content_type, final_url).
+
+    Follows redirects, and reports the URL it ended on.
+
+    Both matter, and the absence of both is how this script once reported a
+    clean site while every link on /docs was a 404 in a browser. Without -L a
+    308 was simply skipped, so /docs/ was never crawled at all. And relative
+    links must be resolved against the URL the browser ENDS on: the site
+    serves /docs/ as a 308 to /docs, where "quickstart" resolves to
+    /quickstart, not /docs/quickstart.
+    """
+    cmd = [
+        "curl", "-sL", "-m", "25",
+        "-w", "\n__S__%{http_code}__T__%{content_type}__U__%{url_effective}",
+    ]
     if head:
         cmd += ["-o", "/dev/null", "-I"]
     cmd.append(url)
     out = subprocess.run(cmd, capture_output=True, text=True).stdout
     body, _, tail = out.rpartition("__S__")
-    code, _, ctype = tail.partition("__T__")
-    return int(code.strip() or 0), body, ctype.strip()
+    code, _, rest = tail.partition("__T__")
+    ctype, _, final = rest.partition("__U__")
+    return int(code.strip() or 0), body, ctype.strip(), (final.strip() or url)
 
 
 class Links(HTMLParser):
@@ -57,18 +71,21 @@ def crawl():
             continue
         seen.add(page)
 
-        status, body, ctype = curl(page)
+        status, body, ctype, final = curl(page)
         # Only parse HTML. A stylesheet or a script parsed as markup yields
         # template literals that look like broken links and are not.
         if status != 200 or "html" not in ctype:
             continue
+        seen.add(final)
 
         parser = Links()
         parser.feed(body)
         for href in parser.refs:
             if href.startswith(("mailto:", "data:", "#", "javascript:")):
                 continue
-            full = urllib.parse.urljoin(page, href).split("#")[0]
+            # Resolved against `final`, the URL the browser ended on, which is
+            # what a browser uses as the base. Not `page`, the one we asked for.
+            full = urllib.parse.urljoin(final, href).split("#")[0]
             links.setdefault(full, set()).add(page)
             if (
                 full.startswith(ROOT)
@@ -85,10 +102,10 @@ def main():
 
     broken = []
     for url in sorted(links):
-        status, _, _ = curl(url, head=True)
+        status, _, _, _ = curl(url, head=True)
         # Some hosts refuse HEAD; confirm with a GET before calling it broken.
         if status in (0, 403, 405, 501):
-            status, _, _ = curl(url)
+            status, _, _, _ = curl(url)
         if status == 0 or status >= 400:
             broken.append((status, url, links[url]))
 

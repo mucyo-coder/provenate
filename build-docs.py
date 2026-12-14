@@ -8,6 +8,7 @@ build step. Re-run this after editing anything in docs/.
 """
 import html
 import pathlib
+import posixpath
 import re
 import shutil
 
@@ -37,7 +38,7 @@ PAGE = """<!DOCTYPE html>
 <title>{title} — Provenate docs</title>
 <meta name="description" content="{description}">
 <link rel="canonical" href="{canonical}">
-<link rel="stylesheet" href="{up}../style.css">
+<link rel="stylesheet" href="/style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
 <meta property="og:title" content="{title} — Provenate docs">
 <meta property="og:description" content="{description}">
@@ -49,12 +50,12 @@ PAGE = """<!DOCTYPE html>
 
 <header class="site">
   <div class="wrap">
-    <a class="wordmark" href="{up}../">Provenate</a>
+    <a class="wordmark" href="/">Provenate</a>
     <nav>
-      <a href="{up}../check">Check an image</a>
-      <a href="{up}../studio">Studio</a>
-      <a href="{docsroot}">Docs</a>
-      <a href="{up}../#pricing">Pricing</a>
+      <a href="/check">Check an image</a>
+      <a href="/studio">Studio</a>
+      <a href="/docs">Docs</a>
+      <a href="/#pricing">Pricing</a>
     </nav>
   </div>
 </header>
@@ -76,9 +77,9 @@ PAGE = """<!DOCTYPE html>
 <footer class="site">
   <div class="wrap">
     <div class="legal u-flush">
-      <p class="u-m0-mb-sm"><a href="{up}../terms.html">Licence terms</a> &middot;
-        <a href="{up}../refunds.html">Refund policy</a> &middot;
-        <a href="{up}../privacy.html">Privacy</a> &middot;
+      <p class="u-m0-mb-sm"><a href="/terms.html">Licence terms</a> &middot;
+        <a href="/refunds.html">Refund policy</a> &middot;
+        <a href="/privacy.html">Privacy</a> &middot;
         <a href="mailto:hello@provenate.dev">hello@provenate.dev</a></p>
       <p class="u-m0">&copy; 2026 Provenate, a trading name of Moses MUCYO,
         1 KN 78 St, Kigali, Rwanda.</p>
@@ -86,7 +87,7 @@ PAGE = """<!DOCTYPE html>
   </div>
 </footer>
 
-<img src="{up}../px?p=/docs/{slug}" alt="" width="1" height="1" class="px">
+<img src="/px?p=/docs/{slug}" alt="" width="1" height="1" class="px">
 </body>
 </html>
 """
@@ -108,6 +109,36 @@ def first_paragraph(md_text: str) -> str:
     return "Durable, machine-readable AI marking for EU AI Act Article 50."
 
 
+def absolutise(body_html: str, slug: str) -> str:
+    """Rewrite relative links in a rendered page to absolute /docs/... paths.
+
+    Markdown is written with links relative to the file, which is right for
+    reading the sources on GitHub and wrong for the site. The site serves
+    /docs and /docs/errors with NO trailing slash (trailingSlash is false, and
+    /docs/ is 308-redirected to /docs), so a browser on /docs resolves a
+    relative "quickstart" against "/" and asks for /quickstart, which does not
+    exist. Every link on both index pages was a 404 for exactly this reason.
+
+    Absolute paths cannot be resolved against the wrong base, so this removes
+    the whole class of bug rather than the two pages that happened to show it.
+    """
+    here = "/docs/" + (slug.rsplit("/", 1)[0] + "/" if "/" in slug else "")
+
+    def fix(m):
+        quote, href = m.group(1), m.group(2)
+        if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//|/|#)", href, re.I):
+            return m.group(0)                      # already absolute, or a fragment
+        path, _, frag = href.partition("#")
+        if not path:
+            return m.group(0)
+        target = posixpath.normpath(posixpath.join(here, path))
+        if path.endswith("/") and not target.endswith("/"):
+            target += "/"
+        return f'href={quote}{target}{"#" + frag if frag else ""}{quote}'
+
+    return re.sub(r'href=(["\'])(.*?)\1', fix, body_html)
+
+
 def render(path: pathlib.Path) -> None:
     md_text = path.read_text()
     slug = slug_of(path)
@@ -120,7 +151,7 @@ def render(path: pathlib.Path) -> None:
     )
     # Markdown links point at .md files; the site serves clean URLs.
     body_html = re.sub(r'href="([^"]+?)\.md(#[^"]*)?"', r'href="\1\2"', body_html)
-    body_html = re.sub(r'href="errors/"', r'href="errors/"', body_html)
+    body_html = absolutise(body_html, slug)
 
     title = "Provenate docs"
     m = re.search(r"<h1[^>]*>(.*?)</h1>", body_html, re.S)
@@ -128,8 +159,10 @@ def render(path: pathlib.Path) -> None:
         title = re.sub(r"<[^>]+>", "", m.group(1)).strip()
 
     canonical = f"{SITE}/docs/" + (slug if slug else "")
+    # No trailing slash: trailingSlash is false, so "/docs/errors/" would
+    # 308-redirect on every click. ("" gives "/docs", which is correct.)
     navlinks = "\n".join(
-        f'      <li><a href="{up}{href if href else "./"}"'
+        f'      <li><a href="{("/docs/" + href).rstrip("/") or "/docs"}"'
         f'{" class=\'here\'" if href.rstrip("/") == slug else ""}>{label}</a></li>'
         for href, label in NAV
     )

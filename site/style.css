@@ -582,7 +582,10 @@ footer.site .legal { border-top: 1px solid var(--line-soft); padding-top: 1.5rem
   .verdict-label { font-size: 1.25rem; }
 }
 
-.cta-note { font-size: 0.875rem; color: var(--ink-faint); margin: -0.5rem 0 0; }
+/* Was a negative top margin, which pulled this line up into the buttons above
+   it and overlapped them by 8px at every width. The buttons own the space
+   below themselves; this just needs a gap. */
+.cta-note { font-size: 0.875rem; color: var(--ink-faint); margin: 1rem 0 0; }
 .cta-note a { color: var(--accent); }
 
 .verdict-note {

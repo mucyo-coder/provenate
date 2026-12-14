@@ -111,4 +111,34 @@ else
   fi
 fi
 
+echo
+echo "== no relative links =="
+# The site serves clean URLs with NO trailing slash, so /docs/ is a 308 to
+# /docs. On /docs a relative href="quickstart" resolves against "/" and asks
+# for /quickstart, which does not exist -- every link on both docs indexes was
+# a 404 in a real browser for exactly this reason, while the crawler called the
+# site clean. An absolute path cannot be resolved against the wrong base, so
+# this gate bans the mistake outright rather than waiting to catch it live.
+if ! command -v python3 >/dev/null; then
+  echo "skipped: no python3"
+else
+  relative=$(python3 - <<'PY'
+import re, pathlib, sys
+bad = []
+for f in sorted(pathlib.Path("site").rglob("*.html")):
+    for attr, val in re.findall(r'(href|src)="([^"]+)"', f.read_text()):
+        if not re.match(r"^(?:[a-z][a-z0-9+.-]*:|//|/|#|data:)", val, re.I):
+            bad.append(f"{f}: {attr}=\"{val}\"")
+print("\n".join(bad))
+PY
+)
+  if [ -n "$relative" ]; then
+    echo "relative links found. They break wherever the page URL has no trailing slash:"
+    echo "$relative" | sed 's/^/  /'
+    status=1
+  else
+    echo "ok: every link in site/ is absolute"
+  fi
+fi
+
 exit $status
