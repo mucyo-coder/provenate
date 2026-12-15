@@ -48,8 +48,52 @@ rather than take our word for it.
 is why it survives lossy compression: quantisation scales both coefficients
 similarly, so which is larger tends to be preserved even when the values are not.
 
-Measured on photographic content: **49.7 dB PSNR** (above 40 dB is considered
-visually lossless), surviving JPEG re-encoding to quality 80.
+The mark is written on a fixed canonical grid rather than on the delivered pixel
+grid, and the verifier normalises an image to that same grid before reading. That
+is what makes it survive a resize: the block layout belongs to the marking, not to
+the file you happen to receive.
+
+## What it survives
+
+Measured over repeated markings of photographic test images, not a best case.
+
+| Transformation | Result |
+|---|---|
+| Renaming the file | Survives |
+| Stripping every byte of metadata | Survives |
+| Resizing, 25% to 200% | Survives |
+| Changing the aspect ratio | Survives |
+| JPEG re-encoding at quality 75 or above | Survives |
+| Resize to 50% **and** JPEG quality 60 | Unreliable |
+| Resize to 25% **and** any JPEG re-encode | **Lost** |
+| Cropping | **Lost** |
+| Rotation | **Lost** |
+
+Image quality: **39 dB PSNR** on photographic content, and **42 dB** across a
+large area of flat sky. Smooth gradients are the hardest case for an invisible
+mark, because the eye finds faint patterning there long before it sees anything in
+foliage or a crowd, so the sky figure is the one worth checking.
+
+### Why cropping is different
+
+A resize changes the scale of the content; a crop changes which content is there.
+Normalising to the canonical grid undoes the first and cannot undo the second,
+because the verifier has no way to know what was removed. The perceptual
+fingerprint is the layer that still helps after a crop: it can match a file back
+to your own records even when the watermark is gone.
+
+### If the image is small
+
+Small images may not be able to carry the mark at all. It is written on the
+canonical grid and projected onto the image's own resolution, and below roughly
+500 pixels there may not be enough resolution left to hold it.
+
+There is no exact threshold, because it depends on the picture as well as its
+size: a detailed photograph at 320&times;210 carries the mark, while a smooth
+synthetic image at 320&times;320 does not. Rather than publish a number that is
+wrong in both directions, `provenate-mark` reads its own watermark back out of
+the finished file and **refuses** when it cannot find it. You will never be
+handed a file that says it is marked and is not.
 
 ## The honest limit
 

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M008 — the manifest is this file&#x27;s own but out of date — Provenate docs</title>
+<meta name="description" content="The manifest was signed for this content, and the pixels have been processed since. Nothing is wrong with the file.">
+<link rel="canonical" href="https://provenate.dev/docs/errors/M008">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%2315594a'/></svg>">
+<meta property="og:title" content="M008 — the manifest is this file&#x27;s own but out of date — Provenate docs">
+<meta property="og:description" content="The manifest was signed for this content, and the pixels have been processed since. Nothing is wrong with the file.">
+<meta property="og:url" content="https://provenate.dev/docs/errors/M008">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="wordmark" href="/">Provenate</a>
+    <nav>
+      <a href="/check">Check an image</a>
+      <a href="/studio">Studio</a>
+      <a href="/docs">Docs</a>
+      <a href="/#pricing">Pricing</a>
+    </nav>
+  </div>
+</header>
+
+<div class="docs-shell wrap">
+  <aside class="docs-nav">
+    <h4>Documentation</h4>
+    <ul>
+      <li><a href="/docs">Overview</a></li>
+      <li><a href="/docs/quickstart">Quickstart</a></li>
+      <li><a href="/docs/why-metadata-is-not-enough">Why metadata fails</a></li>
+      <li><a href="/docs/verdicts">Verdicts & exit codes</a></li>
+      <li><a href="/docs/errors">Error codes</a></li>
+      <li><a href="/docs/evidence">Evidence logs</a></li>
+      <li><a href="/docs/pricing">Pricing</a></li>
+    </ul>
+  </aside>
+  <main class="docs-body">
+<h1 id="m008-the-manifest-is-this-files-own-but-out-of-date">M008 — the manifest is this file's own but out of date</h1>
+<p>The manifest was signed for this content, and the pixels have been processed
+since. Nothing is wrong with the file.</p>
+<h2 id="why-this-is-not-m005">Why this is not M005</h2>
+<p>Both findings start the same way: the manifest commits to a SHA-256 of the
+decoded pixels, and that hash no longer matches. The difference is whether the
+manifest belongs to this file at all.</p>
+<p>Every manifest records the watermark it was signed alongside. When that exact
+watermark is still in the pixels, the manifest and the content came from the
+same marking run and the binding broke only because the file was resized or
+re-encoded afterwards — the ordinary life of an image on the web. That is M008.</p>
+<p>When the watermark is missing, or carries a different payload, the manifest did
+not come from this content. That is <a href="/docs/errors/M005">M005</a>, and the verdict is
+<code>INVALID</code>.</p>
+<h2 id="what-the-verdict-is">What the verdict is</h2>
+<p><code>DURABLE</code>. The watermark carries the marking, it survived the processing, and it
+is machine-readable, which is what Article 50 asks for. A stale manifest costs
+you the signed detail — who marked it, when, with which generator — not the
+marking itself.</p>
+<h2 id="fix">Fix</h2>
+<p>None needed. Re-mark the file if you want the manifest to describe the processed
+pixels again, for example before archiving a final rendition.</p>
+    <p class="docs-foot">Provenate is a technical control, not legal advice.
+      Whether your system falls under Article&nbsp;50 is a question for your counsel.</p>
+  </main>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="legal u-flush">
+      <p class="u-m0-mb-sm"><a href="/terms.html">Licence terms</a> &middot;
+        <a href="/refunds.html">Refund policy</a> &middot;
+        <a href="/privacy.html">Privacy</a> &middot;
+        <a href="mailto:hello@provenate.dev">hello@provenate.dev</a></p>
+      <p class="u-m0">&copy; 2026 Provenate, a trading name of Moses MUCYO,
+        1 KN 78 St, Kigali, Rwanda.</p>
+    </div>
+  </div>
+</footer>
+
+<img src="/px?p=/docs/errors/M008" alt="" width="1" height="1" class="px">
+</body>
+</html>

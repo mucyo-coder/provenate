@@ -31,6 +31,7 @@
 use crate::crc::crc32;
 use crate::dct;
 use crate::error::{Error, Result};
+use crate::resample;
 
 /// Payload carried by the watermark, in bytes.
 pub const PAYLOAD_BYTES: usize = 16;
@@ -47,7 +48,14 @@ pub const COEF_A: usize = 1 * dct::N + 3; // u=3, v=1
 pub const COEF_B: usize = 3 * dct::N + 1; // u=1, v=3
 
 pub const MIN_BLOCKS: usize = CODE_BITS * 2;
-/// Smallest side length we accept, so that `MIN_BLOCKS` is reachable.
+/// Smallest side length we will even look at.
+///
+/// This is a floor, not a promise. The mark lives on a fixed canonical plane
+/// and is projected onto the image's own resolution, so an image comfortably
+/// above this floor can still be too small to hold the carrier: around
+/// 256x168 the projection loses it entirely. The engine settles the question
+/// the only way that is sound, by reading its own mark back out of the encoded
+/// output and refusing when it cannot find it.
 pub const MIN_SIDE: u32 = 160;
 
 /// Collapse a 160-bit code word back to a payload, verifying the CRC.
@@ -116,29 +124,81 @@ pub struct Extracted {
     pub votes_per_bit: usize,
 }
 
+/// Blocks per side of the canonical plane, and the bit each one carries.
+///
+/// Both are constants now, which is the entire point: before the canonical
+/// plane existed they were derived from the delivered image's width, so a
+/// resized file disagreed with its own marking about which block held which bit.
+pub const CANON_BLOCKS: usize = resample::CANON / dct::N;
+
+/// Lift an RGB8 buffer to a luma plane at its native size.
+pub fn luma_plane(w: u32, h: u32, data: &[u8]) -> Vec<f32> {
+    let stride = w as usize * 3;
+    let mut plane = vec![0f32; (w as usize) * (h as usize)];
+    for y in 0..h as usize {
+        for x in 0..w as usize {
+            let px = &data[y * stride + x * 3..y * stride + x * 3 + 3];
+            plane[y * w as usize + x] = rgb_to_y(px[0] as f32, px[1] as f32, px[2] as f32);
+        }
+    }
+    plane
+}
+
+/// Resample a native-size luma plane onto the canonical square the marking
+/// lives on. Embedder and extractor must both go through here.
+pub fn to_canonical(plane: &[f32], w: u32, h: u32) -> Vec<f32> {
+    resample::plane(
+        plane,
+        w as usize,
+        h as usize,
+        resample::CANON,
+        resample::CANON,
+    )
+}
+
+/// Enough repeats of the code word for the per-bit majority vote to mean
+/// something. Measured: at fourteen votes per bit detection collapses, because
+/// the vote stops correcting errors. Asserted at compile time rather than in a
+/// test, since shrinking the canonical plane is exactly the kind of change
+/// someone makes while tuning and does not think to run the suite for.
+const _: () = assert!((CANON_BLOCKS * CANON_BLOCKS) / CODE_BITS >= 25);
+
+/// Which bit of the code word a canonical block carries.
+#[inline]
+pub fn bit_index(bxi: usize, byi: usize) -> usize {
+    (byi * CANON_BLOCKS + bxi) % CODE_BITS
+}
+
+/// Read one 8x8 block out of the canonical plane.
+#[inline]
+pub fn canonical_block(plane: &[f32], bxi: usize, byi: usize) -> [f32; dct::N * dct::N] {
+    let mut blk = [0f32; dct::N * dct::N];
+    for y in 0..dct::N {
+        for x in 0..dct::N {
+            blk[y * dct::N + x] = plane[(byi * dct::N + y) * resample::CANON + bxi * dct::N + x];
+        }
+    }
+    blk
+}
+
 /// Read a watermark out of an image's pixels, or `None` if the CRC never validates.
+///
+/// The image is normalised to the canonical plane first, so a file that has
+/// been resized (or had its aspect ratio changed) still presents the same block
+/// grid the mark was written on.
 pub fn extract(w: u32, h: u32, data: &[u8]) -> Option<Extracted> {
-    let (bx, by) = block_count(w, h);
-    if bx * by < CODE_BITS {
+    if w < MIN_SIDE || h < MIN_SIDE {
         return None;
     }
-    let stride = w as usize * 3;
+    let canon = to_canonical(&luma_plane(w, h, data), w, h);
 
     let mut ones = [0u32; CODE_BITS];
     let mut total = [0u32; CODE_BITS];
 
-    for byi in 0..by {
-        for bxi in 0..bx {
-            let mut blk = [0f32; dct::N * dct::N];
-            for y in 0..dct::N {
-                for x in 0..dct::N {
-                    let off = (byi * dct::N + y) * stride + (bxi * dct::N + x) * 3;
-                    let px = &data[off..off + 3];
-                    blk[y * dct::N + x] = rgb_to_y(px[0] as f32, px[1] as f32, px[2] as f32);
-                }
-            }
-            let coef = dct::forward(&blk);
-            let idx = (byi * bx + bxi) % CODE_BITS;
+    for byi in 0..CANON_BLOCKS {
+        for bxi in 0..CANON_BLOCKS {
+            let coef = dct::forward(&canonical_block(&canon, bxi, byi));
+            let idx = bit_index(bxi, byi);
             total[idx] += 1;
             if coef[COEF_A] > coef[COEF_B] {
                 ones[idx] += 1;
@@ -160,7 +220,7 @@ pub fn extract(w: u32, h: u32, data: &[u8]) -> Option<Extracted> {
     decode_bits(&bits).map(|payload| Extracted {
         payload,
         confidence: agreement / CODE_BITS as f32,
-        votes_per_bit: (bx * by) / CODE_BITS,
+        votes_per_bit: (CANON_BLOCKS * CANON_BLOCKS) / CODE_BITS,
     })
 }
 
@@ -206,6 +266,26 @@ mod tests {
         assert!(extract(w, h, &data).is_none());
     }
 
+    /// Normalising to a canonical plane means every image is now resampled
+    /// before the detector sees it, and resampling creates correlations that
+    /// were not in the original pixels. Those must not be mistaken for a mark:
+    /// a false DURABLE on unmarked content is the worst failure this code has,
+    /// because it would tell someone they are compliant when they are not.
+    #[test]
+    fn no_false_positives_at_any_delivered_size() {
+        for (w, h) in [(320u32, 320u32), (1432, 939), (640, 360), (200, 2000)] {
+            let data = test_image(w, h);
+            assert!(extract(w, h, &data).is_none(), "false positive at {w}x{h}");
+        }
+    }
+
+    /// Too small to carry a mark is a refusal, not a silent empty answer.
+    #[test]
+    fn undersized_images_are_not_examined() {
+        let data = test_image(MIN_SIDE - 1, MIN_SIDE - 1);
+        assert!(extract(MIN_SIDE - 1, MIN_SIDE - 1, &data).is_none());
+    }
+
     #[test]
     fn rejects_images_below_minimum() {
         let err = check_size(64, 64).unwrap_err();
@@ -229,9 +309,35 @@ mod tests {
     // it here would hide what the assertion is checking.
     #[allow(clippy::identity_op)]
     fn block_geometry_is_stable() {
-        assert_eq!(block_count(320, 320), (40, 40));
+        // u=3,v=1 and its mirror. A lower pair survives resampling better and
+        // was tried, but low frequencies are what the eye finds in a smooth
+        // gradient: it put visible patterning into flat sky. Robustness that
+        // costs invisibility is not a trade this product can make.
         assert_eq!(COEF_A, 1 * dct::N + 3);
         assert_eq!(COEF_B, 3 * dct::N + 1);
         assert_eq!(CODE_BITS, 160);
+        assert_eq!(resample::CANON, 512);
+        assert_eq!(CANON_BLOCKS, 64);
+    }
+
+    /// The property the canonical plane exists to provide: the block grid is a
+    /// property of the marking, not of the delivered file. Two very different
+    /// deliveries of the same marked image must agree about which block holds
+    /// which bit, which is what a resize used to break.
+    #[test]
+    fn block_grid_is_independent_of_delivered_size() {
+        // Before the canonical plane this index was `(row * (width / 8) + col)`,
+        // so it changed whenever the width did.
+        assert_eq!(bit_index(0, 1), CANON_BLOCKS % CODE_BITS);
+        assert_eq!(bit_index(3, 0), 3);
+        let sizes = [(1432u32, 939u32), (716, 470), (2864, 1878), (1280, 720)];
+        for (w, h) in sizes {
+            let plane = vec![128.0f32; (w * h) as usize];
+            assert_eq!(
+                to_canonical(&plane, w, h).len(),
+                resample::CANON * resample::CANON,
+                "{w}x{h} did not normalise to the canonical plane"
+            );
+        }
     }
 }

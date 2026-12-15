@@ -133,8 +133,10 @@
       <div class="card">
         <h3>Invisible watermark</h3>
         <p>A 16-byte identifier encoded in the frequency domain of the pixels themselves.
-          Survives metadata loss, resizing and JPEG re-encoding. Measured at 49.7&nbsp;dB
-          PSNR &mdash; visually lossless.</p>
+          Survives metadata stripping, resizing between a quarter and double the original
+          size, a changed aspect ratio, and JPEG re-encoding. Measured at 39&nbsp;dB PSNR
+          on photographic content. <a href="/docs/why-metadata-is-not-enough#what-it-survives">What
+          it does not survive.</a></p>
       </div>
       <div class="card">
         <h3>Perceptual fingerprint</h3>
@@ -396,19 +398,24 @@ marked input.png -&gt; output.png
           metadata exactly as an optimiser would. Mark a file, strip it, verify it again. If
           the verdict is not <code>DURABLE</code>, we have no product and you should not pay
           us.</p>
-        <p>The integration test suite contains a test named
-          <code>survives_metadata_stripping</code>. It runs on every commit.</p>
+        <p>The integration test suite contains tests named
+          <code>survives_metadata_stripping</code>, <code>watermark_survives_resizing</code>
+          and <code>watermark_survives_a_jpeg_recompression_round</code>. They run on every
+          commit. There is also a <code>cropping_is_a_known_limit</code>, which asserts the
+          failure, so that a limit we publish cannot quietly stop being true.</p>
       </div>
     </details>
 
     <details>
       <summary>Will it visibly damage my images?</summary>
       <div class="body">
-        <p>Measured at 49.7&nbsp;dB peak signal-to-noise ratio on photographic content.
-          Anything above roughly 40&nbsp;dB is considered visually lossless. The maximum
-          change to any single colour channel is small and concentrated in mid-frequency
-          detail where the eye is least sensitive.</p>
-        <p>Verify it yourself: mark a file and difference it against the original.</p>
+        <p>Measured at 39&nbsp;dB peak signal-to-noise ratio on photographic content, and
+          42&nbsp;dB over a large area of flat sky, which is the hardest case for an
+          invisible mark: the eye picks up faint patterning in a smooth gradient long
+          before it sees anything in foliage or a crowd.</p>
+        <p>Those are the numbers from our own test images rather than a best case. Verify it
+          yourself: mark a file, difference it against the original, and look at the
+          smoothest region you have.</p>
       </div>
     </details>
 
@@ -553,7 +560,7 @@ marked input.png -&gt; output.png
           "name": "Why should I believe the watermark survives anything?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Don't. The free verifier ships with a strip command that removes all metadata exactly as an optimiser would. Mark a file, strip it, verify it again. If the verdict is not DURABLE, we have no product and you should not pay us. The integration test suite contains a test named survives_metadata_stripping. It runs on every commit."
+            "text": "Don't. The free verifier ships with a strip command that removes all metadata exactly as an optimiser would. Mark a file, strip it, verify it again. If the verdict is not DURABLE, we have no product and you should not pay us. The integration test suite contains tests named survives_metadata_stripping, watermark_survives_resizing and watermark_survives_a_jpeg_recompression_round. They run on every commit."
           }
         },
         {
@@ -561,7 +568,7 @@ marked input.png -&gt; output.png
           "name": "Will it visibly damage my images?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Measured at 49.7&nbsp;dB peak signal-to-noise ratio on photographic content. Anything above roughly 40&nbsp;dB is considered visually lossless. The maximum change to any single colour channel is small and concentrated in mid-frequency detail where the eye is least sensitive. Verify it yourself: mark a file and difference it against the original."
+            "text": "Measured at 39&nbsp;dB peak signal-to-noise ratio on photographic content, and 42&nbsp;dB over a large area of flat sky, which is the hardest case for an invisible mark. Those are the numbers from our own test images rather than a best case. Verify it yourself: mark a file, difference it against the original, and look at the smoothest region you have."
           }
         },
         {

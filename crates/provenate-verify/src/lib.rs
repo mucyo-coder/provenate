@@ -76,6 +76,9 @@ pub struct ManifestReport {
     pub signature_valid: bool,
     pub signer_trusted: bool,
     pub hard_binding_ok: bool,
+    /// The binding failed, but the watermark named in this manifest is still in
+    /// the pixels, so the manifest is this file's own, merely out of date.
+    pub binding_stale: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub signer: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -127,12 +130,20 @@ pub fn verify(bytes: &[u8], trust: &manifest::TrustList) -> Result<Report, Error
         signature_valid: false,
         signer_trusted: false,
         hard_binding_ok: false,
+        binding_stale: false,
         signer: None,
         created: None,
         generator: None,
         declares_ai_generated: None,
     };
     let mut manifest_broken = false;
+    // A hard-binding failure is kept apart from the other manifest faults.
+    // The others mean the record cannot be trusted; this one only means the
+    // pixels moved after signing, which is what every resize and re-encode
+    // does. Which of those it is cannot be decided until the watermark has
+    // been read, so the decision is deferred to the verdict.
+    let mut binding_stale = false;
+    let mut manifest_watermark_id: Option<String> = None;
 
     match manifest::ManifestStore::read(&store, bytes) {
         Ok(sm) => {
@@ -141,6 +152,7 @@ pub fn verify(bytes: &[u8], trust: &manifest::TrustList) -> Result<Report, Error
             mr.created = Some(sm.manifest.created.clone());
             mr.generator = Some(sm.manifest.generator.clone());
             mr.declares_ai_generated = Some(sm.manifest.claim.ai_generated);
+            manifest_watermark_id = Some(sm.manifest.watermark_id.clone());
 
             match manifest::verify_signature(&sm) {
                 Ok(()) => mr.signature_valid = true,
@@ -170,13 +182,9 @@ pub fn verify(bytes: &[u8], trust: &manifest::TrustList) -> Result<Report, Error
 
             match manifest::verify_hard_binding(&sm, decoded.w, decoded.h, &decoded.rgb) {
                 Ok(()) => mr.hard_binding_ok = true,
-                Err(_) => {
-                    manifest_broken = true;
-                    findings.push(
-                        Finding::new("M005", "hard binding failed: pixels changed after signing")
-                            .with_remedy("re-mark the file after any resize, crop or re-encode"),
-                    );
-                }
+                // The finding is raised later: whether this is damage or
+                // just a processed file cannot be told without the watermark.
+                Err(_) => binding_stale = true,
             }
 
             if sm.manifest.claim.ai_generated {
@@ -240,6 +248,51 @@ pub fn verify(bytes: &[u8], trust: &manifest::TrustList) -> Result<Report, Error
     // ---- layer 3: the fingerprint, always computable
     let fp = fingerprint::compute(decoded.w, decoded.h, &decoded.rgb);
 
+    // ---- a stale binding: whose manifest is this?
+    //
+    // The verdict is INVALID either way, and deliberately so. Once the
+    // watermark began surviving resizes it became tempting to treat a stale
+    // binding as harmless whenever the watermark still matched -- a resized
+    // file would then stay DURABLE. The trouble is that a repainted file looks
+    // exactly the same from here: binding broken, watermark intact. Nothing
+    // available at this layer tells the two apart. The perceptual fingerprint
+    // cannot: it is 64 bits and does not move for a black square covering a
+    // tenth of the image.
+    //
+    // So this stays conservative. A compliance tool that passes an edited file
+    // is worse than one that fails a resized file, because the first failure is
+    // silent and the second comes with instructions.
+    //
+    // What the watermark can settle is *whose* manifest it is, which decides
+    // what the operator should do about it.
+    if binding_stale {
+        manifest_broken = true;
+        let belongs = match (&wm, &manifest_watermark_id) {
+            (Some(e), Some(id)) => manifest::hex(&e.payload).eq_ignore_ascii_case(id),
+            _ => false,
+        };
+        if belongs {
+            mr.binding_stale = true;
+            findings.push(
+                Finding::new(
+                    "M008",
+                    "the manifest is this file's own, but the pixels have changed since \
+                     it was signed",
+                )
+                .with_remedy(
+                    "the file was resized, re-encoded or edited after marking. Mark last, \
+                     or re-mark this rendition. The watermark is still readable, so the \
+                     content remains marked even while the manifest does not validate",
+                ),
+            );
+        } else {
+            findings.push(
+                Finding::new("M005", "hard binding failed: pixels changed after signing")
+                    .with_remedy("re-mark the file after any resize, crop or re-encode"),
+            );
+        }
+    }
+
     // ---- verdict
     let verdict = if manifest_broken {
         Verdict::Invalid
@@ -285,6 +338,8 @@ pub fn render_text(r: &Report, path: &str) -> String {
                 },
                 if r.manifest.hard_binding_ok {
                     "ok"
+                } else if r.manifest.binding_stale {
+                    "stale, file processed since signing"
                 } else {
                     "FAILED"
                 }

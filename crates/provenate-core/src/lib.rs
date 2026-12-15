@@ -20,6 +20,7 @@ pub mod dct;
 pub mod error;
 pub mod fingerprint;
 pub mod manifest;
+pub mod resample;
 pub mod time;
 pub mod watermark;
 

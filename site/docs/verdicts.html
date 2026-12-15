@@ -81,6 +81,16 @@
 </table>
 <p><code>64</code> means the verifier could not run — a missing file, an unreadable format. It
 is never a verdict.</p>
+<h2 id="a-manifest-that-no-longer-matches-the-pixels">A manifest that no longer matches the pixels</h2>
+<p>The manifest is signed over the exact pixels it was written for, so any resize or
+re-encode breaks that binding. On its own that is not a fault: it is what happens
+to every image that passes through a CDN or a CMS.</p>
+<p>The manifest records which watermark it was signed alongside. If that watermark
+is still in the pixels, the manifest belongs to this file and is simply out of
+date — reported as <code>M008</code>, and the verdict stays <code>DURABLE</code>, because the marking
+is intact and machine-readable, which is what Article 50 asks for. If the
+watermark is gone or names different content, the manifest did not come from
+this file: that is <code>M005</code>, and the verdict is <code>INVALID</code>.</p>
 <p>When several files are verified at once, the exit code is the <strong>worst</strong> verdict
 seen.</p>
 <h2 id="choosing-a-ci-threshold">Choosing a CI threshold</h2>

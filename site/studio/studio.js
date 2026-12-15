@@ -20,10 +20,6 @@
 
 const WASM_URL = '/studio/provenate-studio.wasm';
 
-/* Mirrors MIN_SIDE in provenate-core::watermark: below this there are too few
- * 8x8 blocks to carry the payload redundantly. */
-const MIN_SIDE = 160;
-
 /* localStorage keys. The signing key is a secret living in a browser, which is
  * a real trade and is stated plainly in the UI: the alternative is holding
  * customers' private keys on a server, which is worse in every way that

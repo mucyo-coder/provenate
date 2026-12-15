@@ -12,9 +12,11 @@
 
 const WASM_URL = '/check/provenate.wasm';
 
-/* The engine refuses anything smaller, because there are too few 8x8 blocks
- * below this to carry the payload redundantly. Mirrors MIN_SIDE in
- * provenate-core::watermark. */
+/* The hard floor below which the engine will not even attempt a mark; mirrors
+ * MIN_SIDE in provenate-core::watermark. It is a floor, not a guarantee: images
+ * somewhat above it can still fail to carry a durable mark, which the engine
+ * detects by reading its own watermark back. Used here only to soften the
+ * "no watermark found" message on small files. */
 const MIN_SIDE = 160;
 
 /* Generous: a 50 MP PNG is about this. Past it we warn rather than refuse,
@@ -186,7 +188,17 @@ function render(report, file) {
   const manifestRows = m.present
     ? [
         row('Signature valid', yesNo(m.signature_valid)),
-        row('Pixels unchanged since signing', yesNo(m.hard_binding_ok)),
+        row(
+          'Pixels unchanged since signing',
+          // A stale binding is not a fault. It means the file was resized or
+          // re-encoded after signing, which the watermark proves it survived.
+          // Showing a bare "No" here read as damage on a perfectly good file.
+          m.hard_binding_ok
+            ? yesNo(true)
+            : m.binding_stale
+              ? '<span class="flag flag-ok">processed since signing</span>'
+              : yesNo(false),
+        ),
         m.generator ? row('Declared generator', esc(m.generator)) : '',
         m.created ? row('Declared created', esc(m.created)) : '',
         m.declares_ai_generated !== null && m.declares_ai_generated !== undefined
@@ -222,16 +234,21 @@ function render(report, file) {
          .join('')}</ul>`
     : '';
 
-  // A file below the engine's floor could never have carried a watermark, so
-  // "no watermark found" is not evidence that anything was stripped.
+  // A small file may never have been able to carry a watermark, so "no
+  // watermark found" is not evidence that anything was stripped. There is no
+  // single side length that decides this: the mark is written on a fixed
+  // canonical grid and projected onto the image's own resolution, so what
+  // matters is how much of that grid the image can hold. The engine settles it
+  // by reading its own mark back and refusing when it cannot, which is why
+  // this note is worded as a possibility rather than a rule.
   const tooSmall =
     report.verdict !== 'durable' &&
     (report.width < MIN_SIDE || report.height < MIN_SIDE);
   const sizeNote = tooSmall
-    ? `<p class="verdict-note">This image is ${report.width}&times;${report.height},
-       below the ${MIN_SIDE}&times;${MIN_SIDE} minimum a pixel watermark needs. It could
-       never have carried one, so the absence of a watermark here says nothing about
-       whether the file was stripped.</p>`
+    ? `<p class="verdict-note">This image is ${report.width}&times;${report.height}.
+       Images this small often cannot carry a pixel watermark at all, so the absence
+       of one here says little about whether the file was stripped. Check a
+       full-size rendition instead.</p>`
     : '';
 
   result.innerHTML = `

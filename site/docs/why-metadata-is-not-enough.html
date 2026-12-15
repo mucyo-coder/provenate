@@ -98,8 +98,78 @@ rather than take our word for it.</p>
 <em>ordering</em> of two mid-frequency DCT coefficients rather than as a magnitude, which
 is why it survives lossy compression: quantisation scales both coefficients
 similarly, so which is larger tends to be preserved even when the values are not.</p>
-<p>Measured on photographic content: <strong>49.7 dB PSNR</strong> (above 40 dB is considered
-visually lossless), surviving JPEG re-encoding to quality 80.</p>
+<p>The mark is written on a fixed canonical grid rather than on the delivered pixel
+grid, and the verifier normalises an image to that same grid before reading. That
+is what makes it survive a resize: the block layout belongs to the marking, not to
+the file you happen to receive.</p>
+<h2 id="what-it-survives">What it survives</h2>
+<p>Measured over repeated markings of photographic test images, not a best case.</p>
+<table>
+<thead>
+<tr>
+<th>Transformation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Renaming the file</td>
+<td>Survives</td>
+</tr>
+<tr>
+<td>Stripping every byte of metadata</td>
+<td>Survives</td>
+</tr>
+<tr>
+<td>Resizing, 25% to 200%</td>
+<td>Survives</td>
+</tr>
+<tr>
+<td>Changing the aspect ratio</td>
+<td>Survives</td>
+</tr>
+<tr>
+<td>JPEG re-encoding at quality 75 or above</td>
+<td>Survives</td>
+</tr>
+<tr>
+<td>Resize to 50% <strong>and</strong> JPEG quality 60</td>
+<td>Unreliable</td>
+</tr>
+<tr>
+<td>Resize to 25% <strong>and</strong> any JPEG re-encode</td>
+<td><strong>Lost</strong></td>
+</tr>
+<tr>
+<td>Cropping</td>
+<td><strong>Lost</strong></td>
+</tr>
+<tr>
+<td>Rotation</td>
+<td><strong>Lost</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Image quality: <strong>39 dB PSNR</strong> on photographic content, and <strong>42 dB</strong> across a
+large area of flat sky. Smooth gradients are the hardest case for an invisible
+mark, because the eye finds faint patterning there long before it sees anything in
+foliage or a crowd, so the sky figure is the one worth checking.</p>
+<h3 id="why-cropping-is-different">Why cropping is different</h3>
+<p>A resize changes the scale of the content; a crop changes which content is there.
+Normalising to the canonical grid undoes the first and cannot undo the second,
+because the verifier has no way to know what was removed. The perceptual
+fingerprint is the layer that still helps after a crop: it can match a file back
+to your own records even when the watermark is gone.</p>
+<h3 id="if-the-image-is-small">If the image is small</h3>
+<p>Small images may not be able to carry the mark at all. It is written on the
+canonical grid and projected onto the image's own resolution, and below roughly
+500 pixels there may not be enough resolution left to hold it.</p>
+<p>There is no exact threshold, because it depends on the picture as well as its
+size: a detailed photograph at 320&times;210 carries the mark, while a smooth
+synthetic image at 320&times;320 does not. Rather than publish a number that is
+wrong in both directions, <code>provenate-mark</code> reads its own watermark back out of
+the finished file and <strong>refuses</strong> when it cannot find it. You will never be
+handed a file that says it is marked and is not.</p>
 <h2 id="the-honest-limit">The honest limit</h2>
 <p>The watermark is built for ordinary pipelines, not adversaries. Someone determined
 to remove it, who knows it is there, can. Article 50 is about disclosure to people
