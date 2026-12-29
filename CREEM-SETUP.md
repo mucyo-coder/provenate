@@ -1,11 +1,13 @@
 # Turning on payments
 
-Everything here is blocked until Creem approves the account. The work below is
-what happens *after* approval, in order. It should take under an hour.
+Live payments are blocked until Creem approves the store. This file is the whole
+sequence: what to have ready, how to get through the dashboard, and what to wire
+up so a purchase actually delivers a licence.
 
-Nothing in this file is guesswork about how the code behaves: the webhook path
-is covered by `worker/test/webhook.test.mjs`, including the unmapped-product
-case that this setup exists to avoid.
+Nothing here is guesswork about how the code behaves: the webhook path is covered
+by `worker/test/webhook.test.mjs`, including the unmapped-product case that this
+setup exists to avoid. Everything about Creem's own process was read from their
+documentation on 2026-12-29 and is cited below.
 
 ---
 
@@ -13,30 +15,91 @@ case that this setup exists to avoid.
 
 Have ready:
 
-- **Government-issued ID** (national ID). Photograph it flat, in daylight, all
-  four corners in frame. Blurry or cropped photos are the most common rejection.
+- **The physical national ID card.** Not a scan, not a printout, not a photo of
+  a photo — Creem says those can end the check with no retry. Photograph the
+  card itself on a plain dark surface in good light, all four corners in frame,
+  front and back as two separate shots.
+- **A phone with a camera**, for the ID photos and the selfie. Starting on a
+  laptop is fine; choose the option to continue on the phone.
 - **Sell as an individual.** No company is required and forming one is a trap at
-  this stage.
-- **Full legal name, date of birth, residential address** — use the address
-  already published on the site, `1 KN 78 St, Kigali, Rwanda`.
-- **Bank account details.**
+  this stage. Creem: "You can sell as an individual or a registered business."
+- **Full legal name exactly as printed on the ID** — the Latin spelling on the
+  document, not a brand or a short form.
+- **Residential address** — the one already published on the site,
+  `1 KN 78 St, Kigali, Rwanda`.
+- **Bank account details.** Rwanda is on Creem's supported list with bank
+  transfer payouts and no footnote restriction.
+- **Tax residency: Rwanda.**
 
 **The name on your ID must match the name on the bank account exactly.** Creem
 re-checks this before every payout and refuses on mismatch. Sort out any
 difference between `MUCYO Moses` and `Moses Mucyo` before you apply, not after
 someone has paid.
 
+**Verify once, on one account.** An identity can only be verified on a single
+Creem account. A second account verified with the same ID is rejected as a
+duplicate, and that rejection is final. A second product later goes in as a new
+*store* inside the same account, with no second ID check.
+
+**Turn off anything that looks like a VPN** before the ID check: iCloud Private
+Relay, Cloudflare WARP, proxies. Open the link in Safari or Chrome, not inside
+another app. Creem flags this even for people who do not use a VPN.
+
 **Describe the product precisely.** Creem restricts generative-AI products, but
-the restriction is scoped to tools that *generate or edit* images and video.
-Provenate does neither. Say so plainly rather than letting a reviewer infer from
-the word "AI":
+the restriction is scoped to tools that *generate or edit* images and video, and
+those must integrate the Moderation API and Customer Credits. Provenate does
+neither, so neither applies. Say so plainly rather than letting a reviewer infer
+from the word "AI":
 
 > A compliance tool for EU AI Act Article 50. It adds a machine-readable
 > marking to images and verifies them. It does not generate, edit or alter
 > image content.
 
-Onboarding order is fixed: **Business details → identity verification → payout
-account → review → payments enabled.** Selling stays locked until review clears.
+Onboarding order: **Business details → identity verification → payout account
+→ review → payments enabled.** Selling stays locked until review clears. The
+review itself starts at **Balance → Payout Account → Set up Payout Account**,
+which is only available in live mode.
+
+### What the reviewer checks, against what the site does
+
+| Creem requirement | Provenate |
+|---|---|
+| Product live, not still being built | Studio, verifier and docs all live |
+| Website on your own custom domain | `provenate.dev` — owned, not a `.vercel.app` |
+| Privacy Policy and Terms of Service visible | `/privacy`, `/terms`, `/refunds` |
+| Pricing clearly displayed | `/#pricing`, three tiers |
+| No fake reviews, testimonials or user counts | none on the site — keep it that way |
+| Support email, branded, on site and receipts | `hello@provenate.dev`, 72 places |
+| Support email matches Business Details | **use `hello@provenate.dev`, not a Gmail** |
+| Moderation API (AI image/video generation only) | does not apply |
+| Subscriptions cancellable from the product | see step 4 |
+
+Two of these are worth acting on before submitting:
+
+1. **Confirm `hello@provenate.dev` actually reaches you.** It forwards through
+   ImprovMX. Send yourself a message and watch it arrive. "Support email
+   mismatch" and "website not accessible" are the two most common requests for
+   changes, and both are silent failures.
+2. **The site must stay up for the whole review.** Vercel's free plan forbids
+   commercial use and has disabled this project once already. A reviewer who
+   loads `provenate.dev` and gets `402 Payment Required` files it as "website
+   not accessible". Load the site once a day until approval comes through.
+
+### Creem may buy the product itself
+
+From their documentation: as part of onboarding they "may perform a limited test
+purchase to verify the customer experience and product functionality", applying a
+one-time 100% discount code. A zero-value order appears, and the reviewer uses
+the licence.
+
+That order goes through the same webhook as a real one. The handler does not
+look at the amount, so a 100% discount is delivered normally — **but only if the
+product id is mapped** (step 2). An unmapped id is refused with HTTP 400 and the
+reviewer gets nothing, which reads as a product that does not work.
+
+**So do steps 1 to 3 as soon as the dashboard lets you, rather than waiting for
+approval.** Creating products and setting a webhook does not require an approved
+account; taking money does.
 
 ---
 
@@ -106,6 +169,13 @@ paid tiers currently say **"Start a 14-day trial"**. Keep that as the secondary
 action and add the buy link as the primary one, so the page offers both a
 no-risk path and a way to pay.
 
+**If the tiers are sold as yearly subscriptions rather than one-off annual
+purchases, a cancellation path is mandatory.** Creem requires that customers can
+cancel from inside the product, either through the Cancel Subscription API or by
+a link to the Creem Customer Portal. A link in the licence email and on the site
+satisfies it. Creem may refund on your behalf if a support request goes
+unanswered for three business days, so this is not a formality.
+
 Rebuild and deploy:
 
 ```sh
@@ -114,9 +184,15 @@ python3 build-docs.py && ./scripts/check-site.sh && git add -A && git commit && 
 
 ## 5. Buy your own licence
 
-**Do this before telling anyone the product is for sale.** Put roughly **$60**
-through — above Creem's $50 payout minimum, so it can actually be withdrawn. A
-$5 test proves nothing because it can never be paid out.
+**Do this before telling anyone the product is for sale.** Put roughly **$75**
+through.
+
+The figure is not arbitrary. Creem pays out only above a **$50 balance**, and
+takes **3.9% + 40¢** on the sale plus a payout fee of **$7 or 1%, whichever is
+higher**. So $75 nets about $65 after the platform fee and about $58 in the
+bank — clear of the threshold. A $60 test lands at roughly $50.26, which is
+close enough to the line to fail on a rounding difference, and a $5 test proves
+nothing at all because it can never be withdrawn.
 
 Check, in order:
 
@@ -125,10 +201,17 @@ Check, in order:
 3. The key unlocks <https://provenate.dev/studio>.
 4. `provenate verify` calls a file marked with it **DURABLE**.
 5. The order appears in `/admin` with **no** entry under *Undelivered*.
-6. Roughly three weeks later, the money reaches your bank.
+6. The money reaches your bank.
 
 Step 6 is the only one that proves the business works. Everything before it
 proves the software works, which is already known.
+
+**Timing.** Payouts run twice a month, on the **1st** and the **15th**, UTC.
+Money is held **7–12 days** for risk assessment before it counts as available.
+A withdrawal requested between the 1st and the 14th is paid on the 15th; one
+requested from the 15th onwards is paid on the 1st of the next month. So first
+sale to money in the bank is about three weeks, and the clock does not start
+until the sale does.
 
 ---
 
