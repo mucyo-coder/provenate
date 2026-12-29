@@ -1,5 +1,19 @@
 # Turning on payments
 
+**Status, 29 December 2026: live.** Creem has approved the store and enabled
+payouts. The three products exist, their ids are in `worker/wrangler.toml`, the
+webhook is registered and its secret is set, and the pricing page carries the
+checkout links. A signed `checkout.completed` was put through the production
+Worker end to end: signature verified, product mapped to `single`, licence
+minted and emailed, retries and the duplicate `subscription.paid` both refused
+as idempotent. The test records were deleted afterwards.
+
+Steps 1 to 4 below are therefore done, and kept as the record of how. **Step 5,
+buying your own licence, has not been done** — that is what proves the money
+reaches the bank.
+
+---
+
 Live payments are blocked until Creem approves the store. This file is the whole
 sequence: what to have ready, how to get through the dashboard, and what to wire
 up so a purchase actually delivers a licence.
