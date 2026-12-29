@@ -13,38 +13,40 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest,  target: x86_64-unknown-linux-gnu }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
-          - { os: macos-latest,   target: aarch64-apple-darwin }
-          # GitHub retired the macos-13 Intel runners, and a job asking for one
-          # sits queued forever rather than failing, which blocks the release.
-          # Apple silicon cross-compiles this target fine; it is pure Rust.
-          - { os: macos-latest,   target: x86_64-apple-darwin }
-          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: ubuntu-latest,    targets: "x86_64-unknown-linux-gnu" }
+          - { os: ubuntu-24.04-arm, targets: "aarch64-unknown-linux-gnu" }
+          - { os: windows-latest,   targets: "x86_64-pc-windows-msvc" }
+          # Both macOS binaries come off one runner. Asking for two macOS
+          # runners at once had one of them sit queued and then get cancelled,
+          # which skipped the publish job and produced no release at all.
+          # Apple silicon cross-compiles the Intel target; the tree is pure Rust.
+          - { os: macos-latest,     targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with: { targets: "${{ matrix.target }}" }
+        with: { targets: "${{ matrix.targets }}" }
       - uses: Swatinem/rust-cache@v2
 
-      - run: cargo build --release --target ${{ matrix.target }} -p provenate-cli
-
-      # Only the verifier. provenate-mark is the commercial engine and lives
-      # in a private repository; this workflow cannot build it, and listing it
-      # here failed the job rather than producing it.
-      - name: Stage binaries
+      # Only the verifier. provenate-mark is the commercial engine and lives in
+      # a private repository, so this workflow cannot build it.
+      - name: Build and stage
         shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
           EXT=""
           [ "${{ runner.os }}" = "Windows" ] && EXT=".exe"
-          cp "target/${{ matrix.target }}/release/provenate${EXT}" \
-             "dist/provenate-${{ matrix.target }}${EXT}"
+          for t in $(echo "${{ matrix.targets }}" | tr ',' ' '); do
+            cargo build --release --target "$t" -p provenate-cli
+            cp "target/$t/release/provenate${EXT}" "dist/provenate-${t}${EXT}"
+          done
+          ls -l dist
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.target }}
+          name: ${{ matrix.os }}
           path: dist/*
 
   publish:
