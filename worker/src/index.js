@@ -101,9 +101,13 @@ async function importSigningKey(env) {
  * signature is over these literal bytes and serde serialises struct fields in
  * declaration order. Changing this order silently invalidates every licence.
  */
-async function issueLicence(env, { sub, tier, days, note }) {
+async function issueLicence(env, { sub, tier, days, expiresAt, note }) {
   const now = Math.floor(Date.now() / 1000);
-  const claims = { sub, tier, iat: now, exp: now + days * DAY };
+  // A subscription licence expires when the billing period does, not a fixed
+  // number of days after it was minted: otherwise a renewal processed a day
+  // late would quietly shorten the term the customer paid for.
+  const exp = Number.isFinite(expiresAt) && expiresAt > now ? expiresAt : now + days * DAY;
+  const claims = { sub, tier, iat: now, exp };
   if (note) claims.note = note;
 
   const body = enc.encode(JSON.stringify(claims));
@@ -396,6 +400,49 @@ async function handleTrial(request, env) {
   });
 }
 
+/**
+ * Creem sends two different shapes for "this customer has paid".
+ *
+ * checkout.completed fires once, when a checkout session finishes.
+ * subscription.paid fires for the first payment AND every renewal, which is
+ * the one that matters: without it a customer is charged a year from now and
+ * receives no new key, so they are paying for a licence that has expired.
+ *
+ * Both carry the same transaction id for the first payment, so keying
+ * idempotency on the transaction means a store subscribed to both events
+ * still issues exactly one licence and sends exactly one email.
+ */
+function paymentFrom(event) {
+  const o = event.object || {};
+
+  if (event.eventType === "checkout.completed") {
+    return {
+      email: o.customer?.email,
+      productId: o.product?.id,
+      txn: o.order?.transaction || o.order?.id || event.id,
+      // Present only when the product is a subscription.
+      periodEnd: o.subscription?.current_period_end_date || null,
+    };
+  }
+
+  // subscription.paid. last_transaction.customer is null on this event, so
+  // the customer has to come from the subscription itself.
+  return {
+    email: o.customer?.email,
+    productId: o.product?.id,
+    txn: o.last_transaction_id || event.id,
+    periodEnd: o.current_period_end_date || null,
+  };
+}
+
+/**
+ * Days of licence beyond the end of the paid period. A renewal webhook that
+ * arrives late, or is retried after a failure, must not lock out someone who
+ * has already paid. Seven days of over-issue is cheap; an hour of a paying
+ * customer being told their licence expired is not.
+ */
+const RENEWAL_GRACE_DAYS = 7;
+
 async function handleCreemWebhook(request, env) {
   const secret = env.CREEM_WEBHOOK_SECRET;
   if (!secret) return json({ error: "webhook secret is not configured" }, 500);
@@ -425,13 +472,14 @@ async function handleCreemWebhook(request, env) {
     return json({ error: "body is not JSON" }, 400);
   }
 
-  if (event.eventType !== "checkout.completed") {
+  if (event.eventType !== "checkout.completed" && event.eventType !== "subscription.paid") {
     return json({ ok: true, ignored: event.eventType });
   }
 
-  const email = (event.object?.customer?.email || "").trim().toLowerCase();
-  const productId = event.object?.product?.id;
-  const orderId = event.object?.order?.id || event.id;
+  const paid = paymentFrom(event);
+  const email = (paid.email || "").trim().toLowerCase();
+  const productId = paid.productId;
+  const orderId = paid.txn;
 
   if (!validEmail(email)) return json({ error: "no usable customer email on the event" }, 400);
 
@@ -440,12 +488,20 @@ async function handleCreemWebhook(request, env) {
     // Name the id. The overwhelmingly likely cause is that a product was
     // created in Creem and its id was never put in wrangler.toml, and that is
     // not deducible from "unknown product".
-    console.error(`checkout.completed for unmapped product ${productId}`);
+    console.error(`${event.eventType} for unmapped product ${productId}`);
     return json(
       { error: `unknown product ${productId}`, hint: "set CREEM_PRODUCT_* in wrangler.toml" },
       400
     );
   }
+
+  // A subscription licence runs to the end of the period the customer just
+  // paid for, plus grace. A one-off purchase has no period, and falls back to
+  // the tier's fixed term.
+  const periodEnd = paid.periodEnd ? Date.parse(paid.periodEnd) : NaN;
+  const expiresAt = Number.isFinite(periodEnd)
+    ? Math.floor(periodEnd / 1000) + RENEWAL_GRACE_DAYS * DAY
+    : undefined;
 
   // Idempotency turns on DELIVERY, not on having seen the order. A retry after
   // a mail-provider outage must still deliver: the customer has paid, and the
@@ -473,6 +529,7 @@ async function handleCreemWebhook(request, env) {
       sub,
       tier: plan.tier,
       days: plan.days,
+      expiresAt,
       note: `order ${orderId}`,
     }));
   }

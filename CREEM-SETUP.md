@@ -107,13 +107,28 @@ account; taking money does.
 
 In the Creem dashboard, matching the pricing page exactly:
 
-| Product | Price | Billing |
-|---|---|---|
-| Provenate Single | **$299** | Yearly |
-| Provenate Multi  | **$1,500** | Yearly |
-| Provenate Site   | **$12,000** | Yearly |
+| Product | Price | Billing type | Billing period |
+|---|---|---|---|
+| Provenate Single | **$299** | Recurring | Yearly |
+| Provenate Multi  | **$1,500** | Recurring | Yearly |
+| Provenate Site   | **$12,000** | Recurring | Yearly |
 
 Creem assigns each an id like `prod_3xK9vQmZ1aBcDeFg`. Copy all three.
+
+**Recurring, not one-time.** The site says "annual licence", the refund policy
+describes renewals, and the business only works unattended if it renews without
+anyone doing anything. Recurring is also what obliges the cancellation path now
+linked from the pricing footnote, the footer, the refund policy and the licence
+email.
+
+**Leave Creem's own licence-key feature switched off.** Creem can mint keys of
+the form `ABCDE-FGHIJ-KLMNO-PQRST-UVWXY` and attach them to a product. Those are
+not Provenate licences, the engine will not accept them, and a buyer who
+receives both will try the wrong one first. The key customers need is the
+Ed25519 token this Worker issues and emails.
+
+**Tax category: SaaS or software.** Creem calculates and remits VAT on that
+basis as merchant of record.
 
 > Keep the prices identical to `site/index.html`. A visitor who sees $299 and is
 > charged something else will refund, and a refund on an early order is far more
@@ -141,26 +156,42 @@ worse than failing loudly — but it does mean this step is not optional.
 
 ## 3. Set the webhook
 
-In Creem, add a webhook endpoint:
+In Creem, under **Developers → Webhooks**, add an endpoint:
 
 ```
-https://provenate.dev/webhook/creem
+https://provenate-licences.provenate.workers.dev/webhook/creem
 ```
 
-Subscribe to **`checkout.completed`**. Creem will show a signing secret
-(`whsec_...`). Load it into the Worker without it touching your shell history:
+Use the Worker URL directly rather than proxying `/webhook/creem` through
+Vercel. The signature is an HMAC over the **raw request body**, so every hop
+that could re-encode it is a way for a paying customer's licence to silently
+fail. No customer ever sees this URL, and the direct route is one hop faster.
+
+Subscribe to **both**:
+
+- **`checkout.completed`** — the first payment.
+- **`subscription.paid`** — the first payment *and every renewal*.
+
+Both are needed and subscribing to both is safe. The renewal event is the
+important one: without it a customer is charged a year from now, receives no new
+key, and their licence expires while they are still paying. Creem sends both for
+the first payment, carrying the same transaction id, and the handler keys
+idempotency on that transaction — so one payment issues one licence and sends
+one email, however many events arrive. `worker/test/webhook.test.mjs` proves it.
+
+Creem will show a signing secret (`whsec_...`). Load it into the Worker without
+it touching your shell history:
 
 ```sh
 cd worker
 pbpaste | npx wrangler secret put CREEM_WEBHOOK_SECRET
 ```
 
-> `/webhook/creem` is not currently proxied through Vercel. Either add a rewrite
-> for it in `site/vercel.json` alongside `/api/trial`, or give Creem the Worker
-> URL directly:
-> `https://provenate-licences.provenate.workers.dev/webhook/creem`.
-> The direct URL is fine and one hop faster; the only cost is that the endpoint
-> is visibly on workers.dev.
+> If the Worker is ever moved behind the `provenate.dev` zone, note that
+> Cloudflare's Bot Fight Mode challenges automated server-to-server requests and
+> **cannot** be skipped with a custom rule. Creem publishes no static source IPs,
+> so an IP allowlist is not an option either. The `workers.dev` route avoids
+> both problems.
 
 ## 4. Put the checkout links on the site
 
