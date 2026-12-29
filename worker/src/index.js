@@ -176,7 +176,7 @@ function licenceEmailHtml(token, claims, expires) {
 <title>Your Provenate licence</title></head>
 <body style="margin:0;padding:0;background:${bg};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">
-  Your ${esc(claims.tier)} licence key, and the three commands to start using it.
+  Your ${esc(claims.tier)} licence key, and the three steps to start marking with it.
 </div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
        style="background:${bg};padding:32px 16px">
@@ -213,30 +213,31 @@ function licenceEmailHtml(token, claims, expires) {
     <div style="font:600 11px/1 ${mono};letter-spacing:0.09em;color:${accent};
                 text-transform:uppercase;padding-bottom:16px">Getting started</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-      ${step(1, "Install the key", code("export PROVENATE_LICENSE=&quot;paste-the-key-here&quot;") +
-        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
-           To keep it permanently instead:
-           <span style="font-family:${mono};font-size:12px">mkdir -p ~/.provenate</span> and save
-           the key to <span style="font-family:${mono};font-size:12px">~/.provenate/license</span>.</p>`)}
-      ${step(2, "Check it worked", code("provenate-mark license") +
-        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
-           Prints your tier and expiry date. No network call is made &mdash; licences
-           validate offline.</p>`)}
-      ${step(3, "Mark your first image", code(
-        "provenate-mark keygen -o signing.key<br>" +
-        "provenate-mark mark in.png -o out.png \\<br>" +
-        "&nbsp;&nbsp;&nbsp;&nbsp;-k signing.key --model &quot;your-model-v2&quot;") +
-        `<p style="margin:7px 0 0;font:13px/1.5 ${sans};color:${soft}">
-           Then <span style="font-family:${mono};font-size:12px">provenate verify out.png</span>
-           should say <strong style="color:#116b44">DURABLE</strong>.</p>`)}
+      ${step(1, "Open Studio and paste the key",
+        `<p style="margin:0;font:13px/1.6 ${sans};color:${soft}">
+           Go to <a href="https://provenate.dev/studio" style="color:${accent}">provenate.dev/studio</a>
+           and paste the key above into the licence box. There is nothing to install, and
+           it only has to be done once on each browser you use.</p>`)}
+      ${step(2, "Mark an image",
+        `<p style="margin:0;font:13px/1.6 ${sans};color:${soft}">
+           Drop an image in, give the model that made it a name, and download the marked
+           file. Your images never leave your computer &mdash; the engine runs inside the
+           browser, not on a server.</p>`)}
+      ${step(3, "Prove the marking survives delivery",
+        `<p style="margin:0;font:13px/1.6 ${sans};color:${soft}">
+           Resize the marked file, re-save it as a JPEG, rename it &mdash; whatever your
+           pipeline does to an image. Then drop it on
+           <a href="https://provenate.dev/check" style="color:${accent}">provenate.dev/check</a>:
+           it should still say <strong style="color:#116b44">DURABLE</strong>. That is the
+           whole point of the product, and it takes a minute to confirm for yourself.</p>`)}
     </table>
   </td></tr>
 
   <tr><td style="padding:4px 32px 30px 32px">
-    <a href="https://provenate.dev/docs/quickstart"
+    <a href="https://provenate.dev/studio"
        style="display:inline-block;background:${accent};color:#ffffff;text-decoration:none;
               font:600 14px/1 ${sans};padding:12px 20px;border-radius:6px">
-      Read the quickstart</a>
+      Open Studio</a>
     <span style="display:inline-block;width:10px"></span>
     <a href="https://provenate.dev/docs/verdicts"
        style="display:inline-block;color:${ink};text-decoration:none;border:1px solid ${line};
@@ -249,6 +250,10 @@ function licenceEmailHtml(token, claims, expires) {
       Keep this key private &mdash; it is yours alone and sharing it breaches the
       <a href="https://provenate.dev/terms.html" style="color:${accent}">licence terms</a>.
       Stuck on anything? Reply to this email; a person reads it.</p>
+    <p style="margin:12px 0 0;font:13px/1.6 ${sans};color:${soft}">
+      The command-line engine for builds and pipelines is part of this licence and is
+      not yet available to download. If you need it, reply and say which platform you
+      are on.</p>
     <p style="margin:12px 0 0;font:13px/1.6 ${sans};color:${soft}">
       Invoices, and cancelling before the next renewal, are in the
       <a href="https://www.creem.io/portal/login" style="color:${accent}">customer portal</a>.
@@ -274,26 +279,29 @@ function licenceEmailText(token, claims, expires) {
     `YOUR KEY`,
     token,
     ``,
-    `1. INSTALL IT`,
-    `   export PROVENATE_LICENSE="<the key above>"`,
+    `1. OPEN STUDIO AND PASTE THE KEY`,
+    `   https://provenate.dev/studio`,
     ``,
-    `   Or keep it permanently:`,
-    `   mkdir -p ~/.provenate && pbpaste > ~/.provenate/license`,
+    `   Paste the key above into the licence box. Nothing to install, and`,
+    `   only once per browser.`,
     ``,
-    `2. CHECK IT WORKED`,
-    `   provenate-mark license`,
+    `2. MARK AN IMAGE`,
     ``,
-    `   Prints your tier and expiry. No network call is made; licences`,
-    `   validate offline.`,
+    `   Drop an image in, name the model that made it, download the marked`,
+    `   file. Your images never leave your computer: the engine runs in the`,
+    `   browser, not on a server.`,
     ``,
-    `3. MARK YOUR FIRST IMAGE`,
-    `   provenate-mark keygen -o signing.key`,
-    `   provenate-mark mark in.png -o out.png -k signing.key --model "your-model-v2"`,
+    `3. PROVE THE MARKING SURVIVES DELIVERY`,
+    `   https://provenate.dev/check`,
     ``,
-    `   Then "provenate verify out.png" should say DURABLE.`,
+    `   Resize the marked file, re-save it as a JPEG, rename it. Then drop`,
+    `   it on the checker: it should still say DURABLE.`,
     ``,
-    `Quickstart:  https://provenate.dev/docs/quickstart`,
-    `Verdicts:    https://provenate.dev/docs/verdicts`,
+    `Verdicts:  https://provenate.dev/docs/verdicts`,
+    ``,
+    `The command-line engine for builds and pipelines is part of this licence`,
+    `and is not yet available to download. If you need it, reply and say which`,
+    `platform you are on.`,
     ``,
     `Keep this key private. Stuck? Reply to this email; a person reads it.`,
     ``,
