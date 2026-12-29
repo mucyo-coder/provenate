@@ -19,7 +19,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://provenate.dev"
-Source = "https://github.com/provenate/provenate"
+Source = "https://github.com/mucyo-coder/provenate"
 
 [project.scripts]
 provenate = "provenate.__main__:main"

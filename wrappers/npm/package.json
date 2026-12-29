@@ -5,7 +5,7 @@
   "keywords": ["eu-ai-act", "article-50", "c2pa", "watermark", "provenance", "ai-disclosure", "compliance"],
   "license": "MIT",
   "homepage": "https://provenate.dev",
-  "repository": { "type": "git", "url": "https://github.com/provenate/provenate.git" },
+  "repository": { "type": "git", "url": "https://github.com/mucyo-coder/provenate.git" },
   "bin": { "provenate": "bin/provenate.js" },
   "main": "lib/index.js",
   "files": ["bin", "lib", "install.js", "README.md"],

@@ -25,7 +25,7 @@ async function main() {
     console.error(
       `provenate: no prebuilt binary for ${key}.\n` +
         `Build from source:  cargo install provenate-cli\n` +
-        `Or open an issue:   https://github.com/provenate/provenate/issues`
+        `Or open an issue:   https://github.com/mucyo-coder/provenate/issues`
     );
     process.exit(1);
   }
@@ -37,7 +37,7 @@ async function main() {
 
   mkdirSync(binDir, { recursive: true });
   const url =
-    `https://github.com/provenate/provenate/releases/download/v${version}/provenate-${target}${
+    `https://github.com/mucyo-coder/provenate/releases/download/v${version}/provenate-${target}${
       process.platform === "win32" ? ".exe" : ""
     }`;
 

@@ -45,7 +45,7 @@ def binary_path() -> Path:
     here.mkdir(parents=True, exist_ok=True)
     suffix = ".exe" if sys.platform == "win32" else ""
     url = (
-        f"https://github.com/provenate/provenate/releases/download/"
+        f"https://github.com/mucyo-coder/provenate/releases/download/"
         f"v{VERSION}/provenate-{_target()}{suffix}"
     )
     tmp = dest.with_suffix(".part")

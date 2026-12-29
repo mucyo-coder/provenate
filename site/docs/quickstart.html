@@ -78,7 +78,7 @@ provenate verify stripped.png
 <p>Without a trust list the signature is still checked, but the signer's identity is
 not — the report says so with code <code>M006</code>.</p>
 <h2 id="in-ci">In CI</h2>
-<pre><code class="language-yaml">- uses: provenate/verify-action@v1
+<pre><code class="language-yaml">- uses: mucyo-coder/provenate/action@v0.1.0
   with:
     files: &quot;dist/**/*.png&quot;
     fail-on: fragile

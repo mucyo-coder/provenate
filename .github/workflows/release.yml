@@ -27,16 +27,17 @@ jobs:
 
       - run: cargo build --release --target ${{ matrix.target }} -p provenate-cli
 
+      # Only the verifier. provenate-mark is the commercial engine and lives
+      # in a private repository; this workflow cannot build it, and listing it
+      # here failed the job rather than producing it.
       - name: Stage binaries
         shell: bash
         run: |
           mkdir -p dist
           EXT=""
           [ "${{ runner.os }}" = "Windows" ] && EXT=".exe"
-          for b in provenate provenate-mark; do
-            cp "target/${{ matrix.target }}/release/${b}${EXT}" \
-               "dist/${b}-${{ matrix.target }}${EXT}"
-          done
+          cp "target/${{ matrix.target }}/release/provenate${EXT}" \
+             "dist/provenate-${{ matrix.target }}${EXT}"
 
       - uses: actions/upload-artifact@v4
         with:

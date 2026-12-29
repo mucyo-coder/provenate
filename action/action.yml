@@ -44,7 +44,7 @@ runs:
           macOS-X64)   TARGET=x86_64-apple-darwin ;;
           *) echo "::error::unsupported runner ${RUNNER_OS}-${RUNNER_ARCH}"; exit 1 ;;
         esac
-        URL="https://github.com/provenate/provenate/releases/download/v${{ inputs.version }}/provenate-${TARGET}"
+        URL="https://github.com/mucyo-coder/provenate/releases/download/v${{ inputs.version }}/provenate-${TARGET}"
         curl -fsSL "$URL" -o "${RUNNER_TEMP}/provenate"
         chmod +x "${RUNNER_TEMP}/provenate"
         echo "${RUNNER_TEMP}" >> "$GITHUB_PATH"

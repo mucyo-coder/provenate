@@ -59,7 +59,7 @@ not — the report says so with code `M006`.
 ## In CI
 
 ```yaml
-- uses: provenate/verify-action@v1
+- uses: mucyo-coder/provenate/action@v0.1.0
   with:
     files: "dist/**/*.png"
     fail-on: fragile
