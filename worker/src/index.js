@@ -245,6 +245,10 @@ function licenceEmailHtml(token, claims, expires) {
       Keep this key private &mdash; it is yours alone and sharing it breaches the
       <a href="https://provenate.dev/terms.html" style="color:${accent}">licence terms</a>.
       Stuck on anything? Reply to this email; a person reads it.</p>
+    <p style="margin:12px 0 0;font:13px/1.6 ${sans};color:${soft}">
+      Invoices, and cancelling before the next renewal, are in the
+      <a href="https://www.creem.io/portal/login" style="color:${accent}">customer portal</a>.
+      Sign in with this address.</p>
   </td></tr>
 
 </table>
@@ -288,6 +292,9 @@ function licenceEmailText(token, claims, expires) {
     `Verdicts:    https://provenate.dev/docs/verdicts`,
     ``,
     `Keep this key private. Stuck? Reply to this email; a person reads it.`,
+    ``,
+    `Invoices, and cancelling before the next renewal:`,
+    `   https://www.creem.io/portal/login  (sign in with this address)`,
     ``,
     `Provenate - a trading name of Moses MUCYO, 1 KN 78 St, Kigali, Rwanda`,
   ].join("\n");
