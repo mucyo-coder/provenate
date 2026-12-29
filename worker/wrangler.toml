@@ -23,9 +23,9 @@ MAIL_REPLY_TO = "hello@provenate.dev"
 # checkout.completed event is REFUSED with 400 and the customer gets no
 # licence -- deliberately, because issuing the wrong tier is worse. Set them,
 # then `npx wrangler deploy`. See CREEM-SETUP.md.
-# CREEM_PRODUCT_SINGLE = ""
-# CREEM_PRODUCT_MULTI  = ""
-# CREEM_PRODUCT_SITE   = ""
+CREEM_PRODUCT_SINGLE = "prod_3YhfGH4qER3gufH9Ji4LfT"
+CREEM_PRODUCT_MULTI  = "prod_5PtmZVYrXejKmnooOlqM9l"
+CREEM_PRODUCT_SITE   = "prod_5yRdvIh9GsQkdmgHcbNrKW"
 
 # Analytics for the admin panel. Create it once with:
 #   npx wrangler d1 create provenate-analytics

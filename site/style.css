@@ -209,6 +209,7 @@ code {
   opacity: 0.55;
 }
 .tier .btn { margin-top: auto; justify-content: center; }
+.tier-alt { margin: 0.6rem 0 0; font-size: 0.8125rem; text-align: center; color: var(--ink-soft); }
 
 /* ---------------------------------------------------------------- verdicts */
 
