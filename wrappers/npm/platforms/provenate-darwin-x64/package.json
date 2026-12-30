@@ -1,0 +1,21 @@
+{
+  "name": "provenate-darwin-x64",
+  "version": "0.1.1",
+  "description": "Prebuilt provenate binary for darwin x64. Installed automatically as an optional dependency of the `provenate` package; you do not need to install this yourself.",
+  "license": "MIT",
+  "homepage": "https://provenate.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mucyo-coder/provenate.git"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "files": [
+    "bin"
+  ],
+  "preferUnplugged": true
+}

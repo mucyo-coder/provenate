@@ -3,11 +3,18 @@
  * JS and Rust verdicts can never disagree.
  */
 const { execFile } = require("node:child_process");
-const { join } = require("node:path");
 const { promisify } = require("node:util");
+const { binaryPath } = require("./binary.js");
 
 const run = promisify(execFile);
-const BIN = join(__dirname, "..", "bin", process.platform === "win32" ? "provenate.exe" : "provenate");
+
+// Resolved on first use, not at require time, so that importing this module
+// never throws on a platform with no prebuilt binary.
+let cachedBin;
+function bin() {
+  if (cachedBin === undefined) cachedBin = binaryPath();
+  return cachedBin;
+}
 
 /** Exit codes, mirrored from `Verdict::exit_code` in Rust. */
 const VERDICT = { 0: "durable", 1: "fragile", 2: "unmarked", 3: "invalid" };
@@ -23,7 +30,7 @@ async function verify(file, opts = {}) {
   const args = ["verify", file, "--json"];
   if (opts.trust) args.push("--trust", opts.trust);
   try {
-    const { stdout } = await run(BIN, args);
+    const { stdout } = await run(bin(), args);
     return JSON.parse(stdout);
   } catch (err) {
     // Non-zero exit is a verdict, not a crash; the report is still on stdout.
@@ -33,7 +40,7 @@ async function verify(file, opts = {}) {
 }
 
 async function fingerprint(file) {
-  const { stdout } = await run(BIN, ["fingerprint", file]);
+  const { stdout } = await run(bin(), ["fingerprint", file]);
   return stdout.trim();
 }
 
