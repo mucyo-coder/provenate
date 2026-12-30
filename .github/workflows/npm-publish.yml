@@ -1,0 +1,83 @@
+# Publishes the npm packages with npm's trusted publishing (OIDC). No token is
+# stored anywhere: npm verifies this workflow's identity directly with GitHub.
+#
+# The filename matters. Each package's trusted publisher on npmjs.com is
+# configured with "npm-publish.yml" exactly, and npm validates it at publish
+# time. Renaming this file silently breaks publishing until every package's
+# configuration is deleted and recreated.
+name: Publish to npm
+
+on:
+  # Runs itself once the Release workflow has built and attached every binary.
+  # Guarded on success, because a release missing a platform binary must not
+  # become an npm release missing a platform package.
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  # Manual fallback: a Release run that partially failed and was re-run, or a
+  # republish of an older tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose binaries to publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write # the whole mechanism; without it npm cannot verify this job
+
+jobs:
+  publish:
+    # head_branch is the tag name for a tag-triggered Release run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest # trusted publishing needs a GitHub-hosted runner
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22" # trusted publishing needs Node >= 22.14.0
+          registry-url: https://registry.npmjs.org
+
+      - name: Install an npm that supports trusted publishing
+        # Node 22 still bundles npm 10. Trusted publishing needs 11.5.1 or later.
+        run: |
+          npm install -g npm@latest
+          echo "npm $(npm --version), node $(node --version)"
+
+      - name: Stage the platform binaries
+        working-directory: wrappers/npm
+        env:
+          TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+        run: ./stage-platforms.sh "$TAG"
+
+      - name: Publish
+        working-directory: wrappers/npm
+        run: |
+          set -euo pipefail
+
+          # Publishing is not atomic across six packages, and a version that is
+          # already up cannot be published again. Skipping what exists makes a
+          # re-run after a partial failure safe instead of fatal.
+          publish_if_new() {
+            local dir="$1" name ver
+            name="$(node -p "require('$dir/package.json').name")"
+            ver="$(node -p "require('$dir/package.json').version")"
+            if npm view "${name}@${ver}" version >/dev/null 2>&1; then
+              echo "  skip      ${name}@${ver} is already published"
+              return 0
+            fi
+            echo "  publish   ${name}@${ver}"
+            ( cd "$dir" && npm publish --access public )
+          }
+
+          # Platform packages first. The main package declares them as
+          # optionalDependencies, so publishing it first would leave a window
+          # where installing it resolves nothing.
+          for d in platforms/provenate-*/; do
+            publish_if_new "./${d%/}"
+          done
+          publish_if_new "."
