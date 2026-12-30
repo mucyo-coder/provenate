@@ -1,6 +1,6 @@
 {
   "name": "provenate-linux-arm64",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Prebuilt provenate binary for linux arm64. Installed automatically as an optional dependency of the `provenate` package; you do not need to install this yourself.",
   "license": "MIT",
   "homepage": "https://provenate.dev",
