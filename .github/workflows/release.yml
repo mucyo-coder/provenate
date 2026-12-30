@@ -3,12 +3,35 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Lets a missing platform be added to an existing release without
+  # deleting and re-pushing the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to build and attach binaries to"
+        required: true
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
+  # The release is created once, up front, by a runner type that is always
+  # available. Every build job then attaches its own binaries to it. No build
+  # job can stop the release existing, and a platform that fails to get a
+  # runner can be added later by re-running just that job.
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+
   build:
+    needs: create-release
     strategy:
       fail-fast: false
       matrix:
@@ -16,15 +39,18 @@ jobs:
           - { os: ubuntu-latest,    targets: "x86_64-unknown-linux-gnu" }
           - { os: ubuntu-24.04-arm, targets: "aarch64-unknown-linux-gnu" }
           - { os: windows-latest,   targets: "x86_64-pc-windows-msvc" }
-          # Both macOS binaries come off one runner. Asking for two macOS
-          # runners at once had one of them sit queued and then get cancelled,
-          # which skipped the publish job and produced no release at all.
-          # Apple silicon cross-compiles the Intel target; the tree is pure Rust.
+          # Both macOS binaries come off one runner: Apple silicon cross-compiles
+          # the Intel target and the tree is pure Rust. GitHub's hosted macOS
+          # capacity is intermittent, and a job that never gets a runner is
+          # reported as cancelled with no steps. That is why the release no
+          # longer depends on this job finishing.
           - { os: macos-latest,     targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: dtolnay/rust-toolchain@stable
         with: { targets: "${{ matrix.targets }}" }
       - uses: Swatinem/rust-cache@v2
@@ -42,22 +68,20 @@ jobs:
             cargo build --release --target "$t" -p provenate-cli
             cp "target/$t/release/provenate${EXT}" "dist/provenate-${t}${EXT}"
           done
-          ls -l dist
+          # Each binary carries its own checksum, so adding a platform later
+          # cannot leave a combined SHA256SUMS file describing the wrong set.
+          cd dist
+          for f in provenate-*; do
+            case "$f" in *.sha256) continue;; esac
+            if command -v sha256sum >/dev/null 2>&1; then
+              sha256sum "$f" > "$f.sha256"
+            else
+              shasum -a 256 "$f" > "$f.sha256"
+            fi
+          done
+          ls -l
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.os }}
-          path: dist/*
-
-  publish:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: dist, merge-multiple: true }
-      - name: Checksums
-        run: cd dist && sha256sum * > SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: dist/*
-          generate_release_notes: true
