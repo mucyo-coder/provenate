@@ -1,6 +1,6 @@
 {
   "name": "provenate",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Check whether an image carries durable, machine-readable AI marking (EU AI Act Article 50). Free and MIT licensed.",
   "keywords": [
     "eu-ai-act",
@@ -30,10 +30,10 @@
     "node": ">=18"
   },
   "optionalDependencies": {
-    "provenate-darwin-arm64": "0.1.2",
-    "provenate-darwin-x64": "0.1.2",
-    "provenate-linux-arm64": "0.1.2",
-    "provenate-linux-x64": "0.1.2",
-    "provenate-windows-x64": "0.1.2"
+    "provenate-darwin-arm64": "0.1.3",
+    "provenate-darwin-x64": "0.1.3",
+    "provenate-linux-arm64": "0.1.3",
+    "provenate-linux-x64": "0.1.3",
+    "provenate-windows-x64": "0.1.3"
   }
 }

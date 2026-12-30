@@ -3,8 +3,14 @@
 **/__pycache__
 *.pyc
 /dist
-/wrappers/npm/bin
-/wrappers/pypi/provenate/bin
+# Only the fetched binaries, never the directories. "/wrappers/npm/bin" used to
+# ignore the whole directory, which silently excluded bin/provenate.js, the CLI
+# shim, from git. It existed on one machine and every local test passed, so the
+# package published from CI had no CLI in it at all.
+/wrappers/npm/bin/provenate
+/wrappers/npm/bin/provenate.exe
+/wrappers/pypi/provenate/bin/provenate
+/wrappers/pypi/provenate/bin/provenate.exe
 .DS_Store
 *.provenate-trial
 /.dev-keys

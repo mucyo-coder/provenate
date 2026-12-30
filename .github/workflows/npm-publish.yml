@@ -54,6 +54,14 @@ jobs:
           TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
         run: ./stage-platforms.sh "$TAG"
 
+      - name: Check the packages are publishable
+        # 0.1.2 published with an empty bin/ because a .gitignore rule excluded
+        # the CLI shim from git. It was on one machine, every local test passed,
+        # and a clean checkout produced a package with no CLI. This runs against
+        # the same checkout that is about to be published.
+        working-directory: wrappers/npm
+        run: ./check-packages.sh
+
       - name: Publish
         working-directory: wrappers/npm
         run: |
